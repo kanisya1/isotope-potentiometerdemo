@@ -51,6 +51,16 @@ window.G1553.Engine = class GameEngine {
     this.obstacleActive = false;
     this.obstacleTimer = 0;
 
+    // Twin Motor States driven by Potentiometer Voltage Distribution
+    this.motors = {
+      leftPower: 0.5,
+      rightPower: 0.5,
+      leftActive: true,
+      rightActive: true,
+      leftAngle: 0,
+      rightAngle: 0
+    };
+
     // Playable Character (Lab Operator)
     this.player = {
       x: 0,
@@ -313,10 +323,19 @@ window.G1553.Engine = class GameEngine {
       }
     }
 
-    // Check resonance
+    // Twin Motor Voltage Distribution (Left = 1 - voltage, Right = voltage)
+    this.motors.leftPower = 1 - this.voltage;
+    this.motors.rightPower = this.voltage;
+    this.motors.leftActive = this.motors.leftPower >= 0.25;
+    this.motors.rightActive = this.motors.rightPower >= 0.25;
+    this.motors.leftAngle += dt * (this.motors.leftActive ? 1.5 + this.motors.leftPower * 5.0 : 0.3);
+    this.motors.rightAngle -= dt * (this.motors.rightActive ? 1.5 + this.motors.rightPower * 5.0 : 0.3);
+
+    // Check resonance & motor activation
     const vDiff = Math.abs(this.voltage - this.targetVoltage);
     const fDiff = lvl.dualChannel ? Math.abs(this.frequency - this.targetFreq) : 0;
-    this.inResonance = vDiff <= lvl.toleranceVoltage && fDiff <= lvl.toleranceFreq;
+    const bothMotorsActive = this.motors.leftActive && this.motors.rightActive;
+    this.inResonance = bothMotorsActive && vDiff <= lvl.toleranceVoltage && fDiff <= lvl.toleranceFreq;
 
     if (this.inResonance) {
       this.lockProgress = Math.min(1, this.lockProgress + dt / lvl.lockDuration);
@@ -638,21 +657,26 @@ window.G1553.Engine = class GameEngine {
       ctx.setLineDash([]);
     }
 
-    // Twin Motors (Left & Right)
+    // Twin Motors (Left & Right) driven by Potentiometer Voltage Distribution
     [leftX, rightX].forEach((mx, idx) => {
+      const isLeft = idx === 0;
+      const power = isLeft ? this.motors.leftPower : this.motors.rightPower;
+      const active = isLeft ? this.motors.leftActive : this.motors.rightActive;
+      const angle = isLeft ? this.motors.leftAngle : this.motors.rightAngle;
+
       ctx.save();
       ctx.translate(mx, cy);
       ctx.fillStyle = '#0b1426';
-      ctx.strokeStyle = theme.accent;
+      ctx.strokeStyle = active ? theme.accent : '#64748b';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(-34, -34, 68, 68, 8);
       ctx.fill();
       ctx.stroke();
 
-      // Rotating Rotor
-      ctx.rotate(this.time * (idx === 0 ? 2.2 : -2.2));
-      ctx.strokeStyle = theme.secondary;
+      // Rotating Rotor (speed scales with motor power)
+      ctx.rotate(angle);
+      ctx.strokeStyle = active ? theme.secondary : '#475569';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, 18, 0, Math.PI * 2);
@@ -662,6 +686,19 @@ window.G1553.Engine = class GameEngine {
       ctx.lineTo(0, 18);
       ctx.stroke();
       ctx.restore();
+
+      // Motor Activation & Power Status Feedback
+      ctx.fillStyle = active ? '#39ff14' : '#ff2a5f';
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `${isLeft ? 'MOTOR-L' : 'MOTOR-R'}: ${Math.round(power * 100)}%`,
+        mx,
+        cy - 44
+      );
+      ctx.fillStyle = active ? theme.accent : '#94a3b8';
+      ctx.font = '9px Consolas, monospace';
+      ctx.fillText(active ? 'ACTIVE' : 'STANDBY', mx, cy + 62);
 
       // Scientific Equipment: Cryo-Tank / Spectrometer beside each motor
       const eqX = idx === 0 ? mx - 58 : mx + 44;
