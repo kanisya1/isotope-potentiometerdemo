@@ -86,6 +86,11 @@
               <span class="btn-text">SETTINGS</span>
               <span class="btn-sub">AUDIO &amp; LAB PARAMETERS</span>
             </button>
+            <button id="btn-menu-shop" class="menu-btn">
+              <span class="btn-icon">✦</span>
+              <span class="btn-text">LAB SHOP</span>
+              <span class="btn-sub">OUTFITS &amp; ACCESSORIES</span>
+            </button>
             <button id="btn-menu-exit" class="menu-btn danger-glow">
               <span class="btn-icon">⏻</span>
               <span class="btn-text">EXIT</span>
@@ -188,6 +193,21 @@
           </div>
           <div class="modal-actions">
             <button class="primary-btn back-to-menu-btn">SAVE &amp; RETURN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lab Customization Shop Overlay -->
+      <section id="screen-shop" class="overlay-screen">
+        <div class="panel menu-panel hud-frame">
+          <div class="badge">OPERATOR ARMORY // <span id="shop-coins-label">0 COINS</span></div>
+          <h3>CUSTOMIZATION SHOP</h3>
+          <div style="display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;margin:12px 0;">
+            <canvas id="shop-preview-canvas" width="110" height="110" style="background:#081020;border:1px solid rgba(0,240,255,0.3);border-radius:8px;"></canvas>
+            <div id="shop-items-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;flex:1;min-width:240px;"></div>
+          </div>
+          <div class="modal-actions row-actions">
+            <button class="secondary-btn back-to-menu-btn">← BACK TO MENU</button>
           </div>
         </div>
       </section>

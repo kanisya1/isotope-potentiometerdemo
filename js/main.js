@@ -11,6 +11,7 @@
     levels: document.getElementById('screen-levels'),
     instructions: document.getElementById('screen-instructions'),
     settings: document.getElementById('screen-settings'),
+    shop: document.getElementById('screen-shop'),
     exit: document.getElementById('screen-exit'),
     pause: document.getElementById('screen-pause'),
     complete: document.getElementById('screen-complete'),
@@ -224,6 +225,111 @@
     audio.init();
     audio.playTone(480, 0.08, 'sine', 0.06);
     showScreen('settings');
+  });
+
+  // Customization Shop
+  const SHOP_KEY = 'g1553_shop_v1';
+  const SHOP_CATALOG = [
+    { id: 'suit_slate', type: 'suit', name: 'Standard Slate', color: '#1e293b', price: 0 },
+    { id: 'suit_cobalt', type: 'suit', name: 'Cryo Cobalt', color: '#1d4ed8', price: 50 },
+    { id: 'suit_gold', type: 'suit', name: 'Solar Gold', color: '#b45309', price: 100 },
+    { id: 'suit_crimson', type: 'suit', name: 'Crimson Ops', color: '#9f1239', price: 150 },
+    { id: 'acc_antenna', type: 'acc', name: 'Holo-Antenna', value: 'antenna', price: 60 },
+    { id: 'acc_cape', type: 'acc', name: 'Energy Cape', value: 'cape', price: 120 }
+  ];
+
+  function loadShop() {
+    try {
+      return JSON.parse(localStorage.getItem(SHOP_KEY) || '{"owned":["suit_slate"],"suit":"suit_slate","acc":"none"}');
+    } catch {
+      return { owned: ['suit_slate'], suit: 'suit_slate', acc: 'none' };
+    }
+  }
+
+  function applyCustomization() {
+    const s = loadShop();
+    const suitItem = SHOP_CATALOG.find((i) => i.id === s.suit) || SHOP_CATALOG[0];
+    const accItem = SHOP_CATALOG.find((i) => i.id === s.acc);
+    window.G1553.CUSTOMIZATION = {
+      suitColor: suitItem.color,
+      accessory: accItem ? accItem.value : 'none'
+    };
+  }
+  applyCustomization();
+
+  function renderShop() {
+    const s = loadShop();
+    const rewards = loadRewards();
+    const coinsLbl = document.getElementById('shop-coins-label');
+    if (coinsLbl) coinsLbl.textContent = `${rewards.coins} COINS`;
+
+    // Draw live character preview
+    const pCanvas = document.getElementById('shop-preview-canvas');
+    if (pCanvas) {
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, 110, 110);
+      pCtx.save();
+      pCtx.translate(55, 60);
+      pCtx.scale(1.8, 1.8);
+      const custom = window.G1553.CUSTOMIZATION;
+      pCtx.fillStyle = custom.suitColor;
+      pCtx.strokeStyle = '#00f0ff';
+      pCtx.lineWidth = 1.5;
+      pCtx.beginPath();
+      pCtx.roundRect(-9, -8, 18, 22, 4);
+      pCtx.fill();
+      pCtx.stroke();
+      pCtx.fillStyle = '#0f172a';
+      pCtx.beginPath();
+      pCtx.arc(0, -9, 7, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.stroke();
+      pCtx.fillStyle = '#00f0ff';
+      pCtx.fillRect(1, -11, 5, 3);
+      pCtx.restore();
+    }
+
+    const grid = document.getElementById('shop-items-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    SHOP_CATALOG.forEach((item) => {
+      const owned = s.owned.includes(item.id);
+      const equipped = s.suit === item.id || s.acc === item.id;
+      const btn = document.createElement('button');
+      btn.className = 'secondary-btn';
+      btn.style.fontSize = '0.78rem';
+      btn.style.padding = '8px';
+      btn.textContent = equipped ? `${item.name} [EQUIPPED]` : (owned ? `${item.name} [EQUIP]` : `${item.name} (${item.price}c)`);
+      btn.addEventListener('click', () => {
+        if (owned) {
+          if (item.type === 'suit') s.suit = item.id;
+          else s.acc = s.acc === item.id ? 'none' : item.id;
+          localStorage.setItem(SHOP_KEY, JSON.stringify(s));
+          applyCustomization();
+          renderShop();
+        } else if (rewards.coins >= item.price) {
+          rewards.coins -= item.price;
+          saveRewards(rewards);
+          s.owned.push(item.id);
+          if (item.type === 'suit') s.suit = item.id;
+          else s.acc = item.id;
+          localStorage.setItem(SHOP_KEY, JSON.stringify(s));
+          applyCustomization();
+          audio.playTone(680, 0.12, 'sine', 0.07);
+          renderShop();
+        } else {
+          audio.playTone(180, 0.12, 'sawtooth', 0.06);
+        }
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  document.getElementById('btn-menu-shop').addEventListener('click', () => {
+    audio.init();
+    audio.playTone(520, 0.08, 'sine', 0.06);
+    renderShop();
+    showScreen('shop');
   });
 
   document.getElementById('btn-menu-exit').addEventListener('click', () => {

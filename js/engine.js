@@ -1547,8 +1547,9 @@ window.G1553.Engine = class GameEngine {
       );
     }
 
-    // Lab Suit Body
-    ctx.fillStyle = '#1e293b';
+    // Lab Suit Body (uses equipped customization if available)
+    const custom = window.G1553.CUSTOMIZATION || { suitColor: '#1e293b', accessory: 'none' };
+    ctx.fillStyle = custom.suitColor;
     ctx.strokeStyle = theme.accent;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1556,12 +1557,36 @@ window.G1553.Engine = class GameEngine {
     ctx.fill();
     ctx.stroke();
 
+    // Accessory: Energy Cape
+    if (custom.accessory === 'cape') {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(p.facing > 0 ? -p.w / 2 : p.w / 2, -p.h / 2 + 8);
+      ctx.lineTo(p.facing > 0 ? -p.w / 2 - 10 : p.w / 2 + 10, p.h / 2);
+      ctx.lineTo(p.facing > 0 ? -p.w / 2 : p.w / 2, p.h / 2 - 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     // Helmet & Glowing Visor
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(0, -p.h / 2 + 5, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Accessory: Holo-Antenna
+    if (custom.accessory === 'antenna') {
+      ctx.strokeStyle = '#39ff14';
+      ctx.beginPath();
+      ctx.moveTo(0, -p.h / 2 - 2);
+      ctx.lineTo(0, -p.h / 2 - 10);
+      ctx.stroke();
+      ctx.fillStyle = '#39ff14';
+      ctx.beginPath();
+      ctx.arc(0, -p.h / 2 - 10, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.fillStyle = theme.accent;
     ctx.fillRect(p.facing > 0 ? 1 : -6, -p.h / 2 + 3, 5, 3);
