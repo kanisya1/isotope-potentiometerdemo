@@ -209,6 +209,17 @@ window.G1553.Engine = class GameEngine {
     this.block.vx = 0;
     this.block.docked = false;
 
+    // Hidden Treasures, Bonus Energy Crystals & Secret Collectibles
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.42;
+    const motorOffset = Math.min(this.width * 0.34, 290);
+    const collected = (this.callbacks.getCollected && this.callbacks.getCollected()) || [];
+    const defs = [
+      { id: `lvl${levelConfig.id}_crystal`, x: cx - motorOffset + 20, y: cy - 36, coins: 25, label: 'CRYSTAL', color: '#00f0ff' },
+      { id: `lvl${levelConfig.id}_relic`, x: cx + motorOffset - 20, y: cy - 42, coins: 50, label: 'RELIC', color: '#ffb703' }
+    ];
+    this.collectibles = defs.filter((c) => !collected.includes(c.id));
+
     this.updateLayout();
     this.emitHud();
   }
@@ -633,6 +644,20 @@ window.G1553.Engine = class GameEngine {
     if (this.block.docked && !wasDocked) {
       this.score += 150;
       this.audio.playTone(880, 0.14, 'sine', 0.07);
+    }
+
+    // Collectible Discovery Collision
+    if (this.collectibles) {
+      for (let i = this.collectibles.length - 1; i >= 0; i--) {
+        const c = this.collectibles[i];
+        if (Math.hypot(this.player.x - c.x, this.player.y - c.y) < 22) {
+          this.stability = Math.min(100, this.stability + 10);
+          this.score += 100;
+          this.audio.playTone(980, 0.16, 'sine', 0.08);
+          if (this.callbacks.onCollect) this.callbacks.onCollect(c);
+          this.collectibles.splice(i, 1);
+        }
+      }
     } else if (this.level.id === 3) {
       ctx.fillStyle = colors.textDim;
       ctx.font = '11px Consolas, monospace';
@@ -1141,6 +1166,7 @@ window.G1553.Engine = class GameEngine {
     this.drawCoolantNode(ctx, theme);
     this.drawFrictionButton(ctx, theme);
     this.drawMovableBlock(ctx, cx + 110, cy + 34, theme);
+    this.drawCollectibles(ctx);
     this.drawPlayer(ctx, theme);
 
     // 4. Particles & Decaying Pathway Trails
@@ -1624,6 +1650,22 @@ window.G1553.Engine = class GameEngine {
     ctx.lineWidth = 1.5;
     ctx.fillRect(this.block.x - this.block.w / 2, this.block.y - this.block.h / 2, this.block.w, this.block.h);
     ctx.strokeRect(this.block.x - this.block.w / 2, this.block.y - this.block.h / 2, this.block.w, this.block.h);
+  }
+
+  drawCollectibles(ctx) {
+    if (!this.collectibles) return;
+    for (const c of this.collectibles) {
+      const bob = Math.sin(this.time * 4 + c.x) * 3;
+      ctx.save();
+      ctx.translate(c.x, c.y + bob);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = c.color;
+      ctx.fillRect(-6, -6, 12, 12);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-6, -6, 12, 12);
+      ctx.restore();
+    }
   }
 
   drawPotentiometerSlider(ctx, slider, value, target, tolerance, colors) {

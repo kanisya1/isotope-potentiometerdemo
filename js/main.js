@@ -102,7 +102,27 @@
     }
   }
 
+  const COLLECTIBLES_KEY = 'g1553_collectibles_v1';
+  function getCollectedItems() {
+    try {
+      return JSON.parse(localStorage.getItem(COLLECTIBLES_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
   const engine = new window.G1553.Engine(canvas, audio, {
+    getCollected: getCollectedItems,
+    onCollect(item) {
+      const list = getCollectedItems();
+      if (!list.includes(item.id)) {
+        list.push(item.id);
+        localStorage.setItem(COLLECTIBLES_KEY, JSON.stringify(list));
+        const r = loadRewards();
+        r.coins += item.coins;
+        saveRewards(r);
+      }
+    },
     onHudUpdate(data) {
       hud.level.textContent = `0${data.levelId} / 0${LEVELS.length}`;
       hud.stability.textContent = `${data.stability}%`;
