@@ -21,6 +21,10 @@ window.G1553.LEVELS = [
     stabilityDrainRate: 12,      // per second when out of band
     stabilityRecoverRate: 6,     // per second when in band
     coreColor: '#00f0ff',
+    puzzles: [
+      { label: '50/50 BALANCED SPLIT', targetV: 0.50, targetF: 0.50 },
+      { label: 'CRYO-LEFT BOOST (65/35)', targetV: 0.35, targetF: 0.50 }
+    ],
     theme: {
       name: 'Cryo-Calibration Bay',
       bgTop: '#040b16',
@@ -47,6 +51,11 @@ window.G1553.LEVELS = [
     stabilityDrainRate: 16,
     stabilityRecoverRate: 5,
     coreColor: '#ffb703',
+    puzzles: [
+      { label: 'RIGHT-MOTOR OVERDRIVE', targetV: 0.65, targetF: 0.40 },
+      { label: 'HARMONIC EQUILIBRIUM', targetV: 0.40, targetF: 0.70 },
+      { label: 'THERMAL VENTING LOCK', targetV: 0.70, targetF: 0.55 }
+    ],
     theme: {
       name: 'High-Voltage Testing Bay',
       bgTop: '#100a04',
@@ -73,6 +82,11 @@ window.G1553.LEVELS = [
     stabilityDrainRate: 22,
     stabilityRecoverRate: 4.5,
     coreColor: '#ff2a5f',
+    puzzles: [
+      { label: 'CONTAINMENT SURGE LEFT', targetV: 0.30, targetF: 0.65 },
+      { label: 'CONTAINMENT SURGE RIGHT', targetV: 0.70, targetF: 0.35 },
+      { label: 'CRITICALITY LOCKDOWN', targetV: 0.50, targetF: 0.80 }
+    ],
     theme: {
       name: 'Criticality Containment Vault',
       bgTop: '#11040c',

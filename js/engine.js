@@ -50,6 +50,8 @@ window.G1553.Engine = class GameEngine {
     this.coolantCooldown = 0;
     this.obstacleActive = false;
     this.obstacleTimer = 0;
+    this.puzzleIndex = 0;
+    this.puzzleStageProgress = 0;
 
     // Twin Motor States driven by Potentiometer Voltage Distribution
     this.motors = {
@@ -119,6 +121,8 @@ window.G1553.Engine = class GameEngine {
     this.spikeTimer = 0;
     this.pulseCooldown = 0;
     this.particles = [];
+    this.puzzleIndex = 0;
+    this.puzzleStageProgress = 0;
     this.running = true;
     this.paused = false;
 
@@ -300,15 +304,15 @@ window.G1553.Engine = class GameEngine {
       if (this.keys['KeyC']) this.frequency = Math.min(1, this.frequency + keySpeed);
     }
 
-    // Target harmonic drift
+    // Target harmonic voltage & frequency from active puzzle stage
     const lvl = this.level;
-    this.targetVoltage = 0.5 + Math.sin(this.time * lvl.driftOscillation) * 0.28
-                             + Math.cos(this.time * lvl.driftSpeed * 2.1) * 0.08;
+    const puzzles = lvl.puzzles || [{ label: 'CALIBRATION', targetV: 0.5, targetF: 0.5 }];
+    const activePuzzle = puzzles[this.puzzleIndex] || puzzles[0];
+    this.targetVoltage = activePuzzle.targetV + Math.sin(this.time * lvl.driftOscillation) * 0.04;
     this.targetVoltage = Math.max(0.12, Math.min(0.88, this.targetVoltage));
 
     if (lvl.dualChannel) {
-      this.targetFreq = 0.5 + Math.cos(this.time * lvl.driftOscillation * 0.85) * 0.26
-                            + Math.sin(this.time * lvl.driftSpeed * 1.7) * 0.08;
+      this.targetFreq = activePuzzle.targetF + Math.cos(this.time * lvl.driftOscillation * 0.85) * 0.04;
       this.targetFreq = Math.max(0.12, Math.min(0.88, this.targetFreq));
     }
 
@@ -338,7 +342,14 @@ window.G1553.Engine = class GameEngine {
     this.inResonance = bothMotorsActive && vDiff <= lvl.toleranceVoltage && fDiff <= lvl.toleranceFreq;
 
     if (this.inResonance) {
-      this.lockProgress = Math.min(1, this.lockProgress + dt / lvl.lockDuration);
+      const stageDuration = lvl.lockDuration / puzzles.length;
+      this.puzzleStageProgress += dt / stageDuration;
+      if (this.puzzleStageProgress >= 1 && this.puzzleIndex + 1 < puzzles.length) {
+        this.puzzleIndex += 1;
+        this.puzzleStageProgress = 0;
+        this.audio.playTone(740, 0.16, 'sine', 0.08);
+      }
+      this.lockProgress = Math.min(1, (this.puzzleIndex + Math.min(1, this.puzzleStageProgress)) / puzzles.length);
       this.stability = Math.min(100, this.stability + lvl.stabilityRecoverRate * dt);
       this.score += Math.round(120 * dt);
     } else {
@@ -433,7 +444,17 @@ window.G1553.Engine = class GameEngine {
     // 1b. Platforms, Pathways, Twin Motors & Scientific Equipment
     this.drawLabEnvironment(ctx, cx, cy, w, h, theme);
 
-    // 2. Oscilloscope / Resonance Band
+    // 2. Oscilloscope / Resonance Band & Active Puzzle Prompt
+    const puzzles = this.level.puzzles || [{ label: 'CALIBRATION', targetV: 0.5 }];
+    const activePuzzle = puzzles[this.puzzleIndex] || puzzles[0];
+    ctx.fillStyle = this.inResonance ? colors.green : colors.amber;
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `PUZZLE ${this.puzzleIndex + 1}/${puzzles.length}: ${activePuzzle.label} — TARGET ${(activePuzzle.targetV * 12).toFixed(2)}V`,
+      cx,
+      cy - 128
+    );
     this.drawOscilloscope(ctx, cx, cy, w, colors);
 
     // 3. Containment Chamber & Isotope Core
