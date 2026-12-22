@@ -51,6 +51,19 @@ window.G1553.Engine = class GameEngine {
     this.obstacleActive = false;
     this.obstacleTimer = 0;
 
+    // Playable Character (Lab Operator)
+    this.player = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      w: 18,
+      h: 28,
+      grounded: false,
+      facing: 1,
+      hurtTimer: 0
+    };
+
     this.resize();
   }
 
@@ -98,6 +111,15 @@ window.G1553.Engine = class GameEngine {
     this.particles = [];
     this.running = true;
     this.paused = false;
+
+    // Reset playable character onto the central platform
+    this.player.x = this.width * 0.5;
+    this.player.y = this.height * 0.42 + 6;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.grounded = true;
+    this.player.hurtTimer = 0;
+
     this.updateLayout();
     this.emitHud();
   }
@@ -194,21 +216,73 @@ window.G1553.Engine = class GameEngine {
       this.obstacleActive = false;
     }
 
-    // Keyboard dial controls
-    const keySpeed = window.G1553.CONFIG.PHYSICS.KEY_DIAL_SPEED * dt;
+    // Keyboard controls: Character Movement (A/D or Left/Right, W/Up to Jump)
+    const moveAccel = 1400;
+    const maxSpeed = 240;
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
-      this.voltage = Math.max(0, this.voltage - keySpeed);
+      this.player.vx = Math.max(-maxSpeed, this.player.vx - moveAccel * dt);
+      this.player.facing = -1;
+    } else if (this.keys['KeyD'] || this.keys['ArrowRight']) {
+      this.player.vx = Math.min(maxSpeed, this.player.vx + moveAccel * dt);
+      this.player.facing = 1;
+    } else {
+      this.player.vx *= Math.pow(0.001, dt); // smooth friction
+      if (Math.abs(this.player.vx) < 4) this.player.vx = 0;
     }
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) {
-      this.voltage = Math.min(1, this.voltage + keySpeed);
+
+    if ((this.keys['KeyW'] || this.keys['ArrowUp']) && this.player.grounded) {
+      this.player.vy = -340;
+      this.player.grounded = false;
+      this.audio.playTone(320, 0.08, 'sine', 0.05);
     }
+
+    // Gravity & Position Integration
+    this.player.vy += 920 * dt;
+    this.player.x += this.player.vx * dt;
+    this.player.y += this.player.vy * dt;
+
+    // Platform & Boundary Collision Detection
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.42;
+    const motorOffset = Math.min(this.width * 0.34, 290);
+    const minX = cx - motorOffset - 32;
+    const maxX = cx + motorOffset + 32;
+    const floorY = cy + 34;
+
+    if (this.player.x < minX) {
+      this.player.x = minX;
+      this.player.vx = 0;
+    } else if (this.player.x > maxX) {
+      this.player.x = maxX;
+      this.player.vx = 0;
+    }
+
+    if (this.player.y + this.player.h / 2 >= floorY) {
+      this.player.y = floorY - this.player.h / 2;
+      this.player.vy = 0;
+      this.player.grounded = true;
+    }
+
+    // Obstacle Collision (Levels 2 & 3)
+    if (this.player.hurtTimer > 0) this.player.hurtTimer = Math.max(0, this.player.hurtTimer - dt);
+    if (this.obstacleActive && this.player.hurtTimer <= 0) {
+      const leftObsX = cx - motorOffset + 50;
+      const rightObsX = cx + motorOffset - 50;
+      if (Math.abs(this.player.x - leftObsX) < 16 || Math.abs(this.player.x - rightObsX) < 16) {
+        this.player.hurtTimer = 0.8;
+        this.stability = Math.max(0, this.stability - 8);
+        this.player.vy = -180;
+        this.audio.playTone(180, 0.12, 'sawtooth', 0.07);
+      }
+    }
+
+    // Keyboard dial controls (Q/E for Voltage, Z/C for Frequency)
+    const keySpeed = window.G1553.CONFIG.PHYSICS.KEY_DIAL_SPEED * dt;
+    if (this.keys['KeyQ']) this.voltage = Math.max(0, this.voltage - keySpeed);
+    if (this.keys['KeyE']) this.voltage = Math.min(1, this.voltage + keySpeed);
     if (this.level.dualChannel) {
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) {
-        this.frequency = Math.max(0, this.frequency - keySpeed);
-      }
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) {
-        this.frequency = Math.min(1, this.frequency + keySpeed);
-      }
+      if (this.keys['KeyZ']) this.frequency = Math.max(0, this.frequency - keySpeed);
+      if (this.keys['KeyC']) this.frequency = Math.min(1, this.frequency + keySpeed);
     }
 
     // Target harmonic drift
@@ -343,6 +417,7 @@ window.G1553.Engine = class GameEngine {
 
     // 3b. Interactive Coolant Node & Environmental Obstacles
     this.drawCoolantNode(ctx, theme);
+    this.drawPlayer(ctx, theme);
 
     // 4. Particles
     for (const p of this.particles) {
@@ -608,5 +683,34 @@ window.G1553.Engine = class GameEngine {
     ctx.font = 'bold 9px Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(ready ? 'VENT' : `${this.coolantCooldown.toFixed(0)}s`, node.x, node.y + 3);
+  }
+
+  drawPlayer(ctx, theme) {
+    const p = this.player;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.hurtTimer > 0 && Math.floor(p.hurtTimer * 15) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    // Lab Suit Body
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-p.w / 2, -p.h / 2 + 6, p.w, p.h - 6, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Helmet & Glowing Visor
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(0, -p.h / 2 + 5, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(p.facing > 0 ? 1 : -6, -p.h / 2 + 3, 5, 3);
+    ctx.restore();
   }
 };
