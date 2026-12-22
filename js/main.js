@@ -185,6 +185,8 @@
     if (e.code === 'Space') {
       e.preventDefault();
       engine.triggerPulse();
+    } else if (e.code === 'KeyF') {
+      engine.toggleFriction();
     } else if (e.code === 'KeyP') {
       togglePause();
     } else if (e.code === 'KeyM') {

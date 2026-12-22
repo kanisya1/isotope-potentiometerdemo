@@ -71,6 +71,11 @@ window.G1553.Engine = class GameEngine {
     ];
     this.ringSurgeCooldown = 0;
 
+    // Room Friction Mode ('high' | 'zero') & Movable Containment Block
+    this.frictionMode = 'high';
+    this.block = { x: 0, y: 0, vx: 0, w: 22, h: 22, docked: false };
+    this.dials.frictionBtn = { x: 0, y: 0, r: 24 };
+
     // Playable Character (Lab Operator)
     this.player = {
       x: 0,
@@ -114,6 +119,7 @@ window.G1553.Engine = class GameEngine {
       this.dials.pulseBtn = { x: w * 0.68, y: dialY, r: isCompact ? 26 : 32 };
     }
     this.dials.coolantNode = { x: w * 0.5, y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
+    this.dials.frictionBtn = { x: w * 0.5 - (isCompact ? 52 : 66), y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
   }
 
   loadLevel(levelConfig, carryScore = 0) {
@@ -141,6 +147,13 @@ window.G1553.Engine = class GameEngine {
     this.player.vy = 0;
     this.player.grounded = true;
     this.player.hurtTimer = 0;
+
+    // Reset friction mode & movable containment block
+    this.frictionMode = 'high';
+    this.block.x = this.width * 0.5 - 110;
+    this.block.y = this.height * 0.42 + 23;
+    this.block.vx = 0;
+    this.block.docked = false;
 
     this.updateLayout();
     this.emitHud();
@@ -170,6 +183,12 @@ window.G1553.Engine = class GameEngine {
         size: 3
       });
     }
+  }
+
+  toggleFriction() {
+    if (!this.running || this.paused) return;
+    this.frictionMode = this.frictionMode === 'high' ? 'zero' : 'high';
+    this.audio.playTone(this.frictionMode === 'zero' ? 580 : 340, 0.1, 'triangle', 0.06);
   }
 
   handlePointerDown(x, y) {
@@ -203,6 +222,12 @@ window.G1553.Engine = class GameEngine {
       this.stability = Math.min(100, this.stability + 8);
       this.obstacleActive = false;
       this.audio.playTone(660, 0.14, 'sine', 0.07);
+      return;
+    }
+
+    const dFr = Math.hypot(x - this.dials.frictionBtn.x, y - this.dials.frictionBtn.y);
+    if (dFr <= this.dials.frictionBtn.r + 10) {
+      this.toggleFriction();
       return;
     }
 
@@ -256,8 +281,9 @@ window.G1553.Engine = class GameEngine {
     }
 
     // Keyboard controls: Character Movement (A/D or Left/Right, W/Up to Jump)
-    const moveAccel = 1400;
-    const maxSpeed = 240;
+    const isZero = this.frictionMode === 'zero';
+    const moveAccel = isZero ? 720 : 1500;
+    const maxSpeed = isZero ? 280 : 230;
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
       this.player.vx = Math.max(-maxSpeed, this.player.vx - moveAccel * dt);
       this.player.facing = -1;
@@ -265,8 +291,10 @@ window.G1553.Engine = class GameEngine {
       this.player.vx = Math.min(maxSpeed, this.player.vx + moveAccel * dt);
       this.player.facing = 1;
     } else {
-      this.player.vx *= Math.pow(0.001, dt); // smooth friction
-      if (Math.abs(this.player.vx) < 4) this.player.vx = 0;
+      // High-friction stops crisply; zero-friction glides smoothly
+      const damping = isZero ? 0.85 : 0.0005;
+      this.player.vx *= Math.pow(damping, dt);
+      if (!isZero && Math.abs(this.player.vx) < 4) this.player.vx = 0;
     }
 
     if ((this.keys['KeyW'] || this.keys['ArrowUp']) && this.player.grounded) {
@@ -300,6 +328,25 @@ window.G1553.Engine = class GameEngine {
       this.player.y = floorY - this.player.h / 2;
       this.player.vy = 0;
       this.player.grounded = true;
+    }
+
+    // Movable Containment Block Physics & Docking Puzzle
+    if (Math.abs(this.player.x - this.block.x) < (this.player.w + this.block.w) / 2 &&
+        Math.abs(this.player.y - this.block.y) < (this.player.h + this.block.h) / 2) {
+      this.block.vx = this.player.vx * (isZero ? 1.15 : 0.75);
+    }
+    this.block.x += this.block.vx * dt;
+    this.block.vx *= Math.pow(isZero ? 0.88 : 0.0002, dt);
+    if (this.block.x < minX + 12) { this.block.x = minX + 12; this.block.vx = 0; }
+    if (this.block.x > maxX - 12) { this.block.x = maxX - 12; this.block.vx = 0; }
+    this.block.y = floorY - this.block.h / 2;
+
+    const dockX = cx + 110;
+    const wasDocked = this.block.docked;
+    this.block.docked = Math.abs(this.block.x - dockX) < 18 && Math.abs(this.block.vx) < 25;
+    if (this.block.docked && !wasDocked) {
+      this.score += 150;
+      this.audio.playTone(880, 0.14, 'sine', 0.07);
     }
 
     // Obstacle Collision (Levels 2 & 3)
@@ -490,8 +537,10 @@ window.G1553.Engine = class GameEngine {
     // 3. Containment Chamber & Isotope Core
     this.drawCore(ctx, cx, cy, colors);
 
-    // 3b. Interactive Coolant Node & Environmental Obstacles
+    // 3b. Interactive Coolant Node, Friction Toggle, Movable Block & Player
     this.drawCoolantNode(ctx, theme);
+    this.drawFrictionButton(ctx, theme);
+    this.drawMovableBlock(ctx, cx + 110, cy + 34, theme);
     this.drawPlayer(ctx, theme);
 
     // 4. Particles
@@ -810,6 +859,39 @@ window.G1553.Engine = class GameEngine {
     ctx.fillStyle = theme.accent;
     ctx.fillRect(p.facing > 0 ? 1 : -6, -p.h / 2 + 3, 5, 3);
     ctx.restore();
+  }
+
+  drawFrictionButton(ctx, theme) {
+    const btn = this.dials.frictionBtn;
+    const isZero = this.frictionMode === 'zero';
+    ctx.fillStyle = isZero ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 183, 3, 0.18)';
+    ctx.strokeStyle = isZero ? '#38bdf8' : '#ffb703';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(btn.x, btn.y, btn.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isZero ? '#38bdf8' : '#ffb703';
+    ctx.font = 'bold 8px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(isZero ? 'ZERO-F' : 'HIGH-F', btn.x, btn.y + 3);
+  }
+
+  drawMovableBlock(ctx, dockX, floorY, theme) {
+    // Docking Pad
+    ctx.fillStyle = this.block.docked ? 'rgba(57, 255, 20, 0.28)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = this.block.docked ? '#39ff14' : theme.secondary;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(dockX - 16, floorY - 4, 32, 4);
+    ctx.strokeRect(dockX - 16, floorY - 4, 32, 4);
+
+    // Movable Containment Block
+    ctx.fillStyle = this.block.docked ? '#14532d' : '#1e293b';
+    ctx.strokeStyle = this.block.docked ? '#39ff14' : theme.accent;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(this.block.x - this.block.w / 2, this.block.y - this.block.h / 2, this.block.w, this.block.h);
+    ctx.strokeRect(this.block.x - this.block.w / 2, this.block.y - this.block.h / 2, this.block.w, this.block.h);
   }
 
   drawPotentiometerSlider(ctx, slider, value, target, tolerance, colors) {
