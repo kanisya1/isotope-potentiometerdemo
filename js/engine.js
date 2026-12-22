@@ -49,6 +49,15 @@ window.G1553.Engine = class GameEngine {
       frequency: { x: 0, y: 0, r: 44 },
       pulseBtn: { x: 0, y: 0, r: 30 },
       coolantNode: { x: 0, y: 0, r: 22 }
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     };
 
     this.coolantCooldown = 0;
@@ -65,6 +74,15 @@ window.G1553.Engine = class GameEngine {
       rightActive: true,
       leftAngle: 0,
       rightAngle: 0
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     };
 
     // 3 Concentric Cyclotron Containment Rings
@@ -91,6 +109,15 @@ window.G1553.Engine = class GameEngine {
       grounded: false,
       facing: 1,
       hurtTimer: 0
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     };
 
     this.resize();
@@ -117,10 +144,28 @@ window.G1553.Engine = class GameEngine {
       this.dials.voltage = { x: w * 0.28, y: dialY, w: isCompact ? 150 : 210, h: 28 };
       this.dials.frequency = { x: w * 0.72, y: dialY, r: dialR };
       this.dials.pulseBtn = { x: w * 0.5, y: dialY, r: isCompact ? 26 : 32 };
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else {
       this.dials.voltage = { x: w * 0.36, y: dialY, w: isCompact ? 170 : 240, h: 28 };
       this.dials.frequency = { x: -999, y: -999, r: 0 };
       this.dials.pulseBtn = { x: w * 0.68, y: dialY, r: isCompact ? 26 : 32 };
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     this.dials.coolantNode = { x: w * 0.5, y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
     this.dials.frictionBtn = { x: w * 0.5 - (isCompact ? 52 : 66), y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
@@ -187,7 +232,25 @@ window.G1553.Engine = class GameEngine {
         maxLife: 0.65,
         color: window.G1553.CONFIG.COLORS.cyan,
         size: 3
-      });
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    });
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
   }
 
@@ -208,6 +271,15 @@ window.G1553.Engine = class GameEngine {
       this.activeDrag = 'voltage';
       this.voltage = Math.max(0, Math.min(1, (x - (vSlider.x - vSlider.w / 2)) / vSlider.w));
       return;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     if (this.level && this.level.dualChannel) {
       const dF = Math.hypot(x - this.dials.frequency.x, y - this.dials.frequency.y);
@@ -215,12 +287,39 @@ window.G1553.Engine = class GameEngine {
         this.activeDrag = 'frequency';
         this.lastPointerY = y;
         return;
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     const dP = Math.hypot(x - this.dials.pulseBtn.x, y - this.dials.pulseBtn.y);
     if (dP <= this.dials.pulseBtn.r + 8) {
       this.triggerPulse();
       return;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     const dC = Math.hypot(x - this.dials.coolantNode.x, y - this.dials.coolantNode.y);
     if (dC <= this.dials.coolantNode.r + 10 && this.coolantCooldown <= 0) {
@@ -230,12 +329,30 @@ window.G1553.Engine = class GameEngine {
       this.trailParticles = [];
       this.audio.playTone(660, 0.14, 'sine', 0.07);
       return;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     const dFr = Math.hypot(x - this.dials.frictionBtn.x, y - this.dials.frictionBtn.y);
     if (dFr <= this.dials.frictionBtn.r + 10) {
       this.toggleFriction();
       return;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Click/tap central cyclotron rings for Harmonic Surge when all 3 rings are active
@@ -247,6 +364,15 @@ window.G1553.Engine = class GameEngine {
       this.puzzleStageProgress = Math.min(1, this.puzzleStageProgress + 0.25);
       this.score += 100;
       this.audio.playPulse();
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
   }
 
@@ -255,11 +381,29 @@ window.G1553.Engine = class GameEngine {
     if (this.activeDrag === 'voltage') {
       const vSlider = this.dials.voltage;
       this.voltage = Math.max(0, Math.min(1, (x - (vSlider.x - vSlider.w / 2)) / vSlider.w));
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else if (this.activeDrag === 'frequency') {
       const dy = this.lastPointerY - y;
       this.lastPointerY = y;
       const sens = window.G1553.CONFIG.PHYSICS.DIAL_SENSITIVITY;
       this.frequency = Math.max(0, Math.min(1, this.frequency + dy * sens));
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
   }
 
@@ -273,23 +417,77 @@ window.G1553.Engine = class GameEngine {
     this.time += dt;
     if (this.pulseCooldown > 0) {
       this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     if (this.coolantCooldown > 0) {
       this.coolantCooldown = Math.max(0, this.coolantCooldown - dt);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     if (this.level.id >= 2) {
       this.obstacleTimer += dt;
       if (this.obstacleTimer > 6.5) {
         this.obstacleActive = !this.obstacleActive;
         this.obstacleTimer = 0;
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
       // Level 2: Alternating friction conditions every 8 seconds
       if (this.level.id === 2 && Math.floor(this.time / 8) !== Math.floor((this.time - dt) / 8)) {
         this.frictionMode = this.frictionMode === 'high' ? 'zero' : 'high';
         this.audio.playTone(this.frictionMode === 'zero' ? 580 : 340, 0.08, 'triangle', 0.04);
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else {
       this.obstacleActive = false;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Keyboard controls: Character Movement (A/D or Left/Right, W/Up to Jump)
@@ -299,20 +497,56 @@ window.G1553.Engine = class GameEngine {
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
       this.player.vx = Math.max(-maxSpeed, this.player.vx - moveAccel * dt);
       this.player.facing = -1;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else if (this.keys['KeyD'] || this.keys['ArrowRight']) {
       this.player.vx = Math.min(maxSpeed, this.player.vx + moveAccel * dt);
       this.player.facing = 1;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else {
       // High-friction stops crisply; zero-friction glides smoothly
       const damping = isZero ? 0.85 : 0.0005;
       this.player.vx *= Math.pow(damping, dt);
       if (!isZero && Math.abs(this.player.vx) < 4) this.player.vx = 0;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     if ((this.keys['KeyW'] || this.keys['ArrowUp']) && this.player.grounded) {
       this.player.vy = -340;
       this.player.grounded = false;
       this.audio.playTone(320, 0.08, 'sine', 0.05);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Gravity & Position Integration
@@ -331,21 +565,57 @@ window.G1553.Engine = class GameEngine {
     if (this.player.x < minX) {
       this.player.x = minX;
       this.player.vx = 0;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else if (this.player.x > maxX) {
       this.player.x = maxX;
       this.player.vx = 0;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     if (this.player.y + this.player.h / 2 >= floorY) {
       this.player.y = floorY - this.player.h / 2;
       this.player.vy = 0;
       this.player.grounded = true;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Movable Containment Block Physics & Docking Puzzle
     if (Math.abs(this.player.x - this.block.x) < (this.player.w + this.block.w) / 2 &&
         Math.abs(this.player.y - this.block.y) < (this.player.h + this.block.h) / 2) {
       this.block.vx = this.player.vx * (isZero ? 1.15 : 0.75);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     this.block.x += this.block.vx * dt;
     this.block.vx *= Math.pow(isZero ? 0.88 : 0.0002, dt);
@@ -359,6 +629,15 @@ window.G1553.Engine = class GameEngine {
     if (this.block.docked && !wasDocked) {
       this.score += 150;
       this.audio.playTone(880, 0.14, 'sine', 0.07);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Obstacle Collision (Levels 2 & 3)
@@ -371,7 +650,25 @@ window.G1553.Engine = class GameEngine {
         this.stability = Math.max(0, this.stability - 8);
         this.player.vy = -180;
         this.audio.playTone(180, 0.12, 'sawtooth', 0.07);
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Keyboard dial controls (Q/E for Voltage, Z/C for Frequency)
@@ -381,6 +678,15 @@ window.G1553.Engine = class GameEngine {
     if (this.level.dualChannel) {
       if (this.keys['KeyZ']) this.frequency = Math.max(0, this.frequency - keySpeed);
       if (this.keys['KeyC']) this.frequency = Math.min(1, this.frequency + keySpeed);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Target harmonic voltage & frequency from active puzzle stage
@@ -393,6 +699,15 @@ window.G1553.Engine = class GameEngine {
     if (lvl.dualChannel) {
       this.targetFreq = activePuzzle.targetF + Math.cos(this.time * lvl.driftOscillation * 0.85) * 0.04;
       this.targetFreq = Math.max(0.12, Math.min(0.88, this.targetFreq));
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Thermal spikes
@@ -403,7 +718,25 @@ window.G1553.Engine = class GameEngine {
         const shift = (Math.random() > 0.5 ? 1 : -1) * 0.14;
         this.voltage = Math.max(0, Math.min(1, this.voltage + shift));
         this.audio.playTone(220, 0.14, 'sawtooth', 0.06);
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Twin Motor Voltage Distribution (Left = 1 - voltage, Right = voltage)
@@ -414,11 +747,15 @@ window.G1553.Engine = class GameEngine {
     this.motors.leftAngle += dt * (this.motors.leftActive ? 1.5 + this.motors.leftPower * 5.0 : 0.3);
     this.motors.rightAngle -= dt * (this.motors.rightActive ? 1.5 + this.motors.rightPower * 5.0 : 0.3);
 
-    // Check resonance & motor activation
+    // Check resonance & motor activation (docked block grants +20% tolerance boost)
+    const dockBoost = this.block.docked ? 1.2 : 1.0;
     const vDiff = Math.abs(this.voltage - this.targetVoltage);
     const fDiff = lvl.dualChannel ? Math.abs(this.frequency - this.targetFreq) : 0;
     const bothMotorsActive = this.motors.leftActive && this.motors.rightActive;
-    this.inResonance = bothMotorsActive && vDiff <= lvl.toleranceVoltage && fDiff <= lvl.toleranceFreq;
+    this.inResonance =
+      bothMotorsActive &&
+      vDiff <= lvl.toleranceVoltage * dockBoost &&
+      fDiff <= lvl.toleranceFreq * dockBoost;
 
     // Update 3 Concentric Cyclotron Containment Rings
     if (this.ringSurgeCooldown > 0) this.ringSurgeCooldown = Math.max(0, this.ringSurgeCooldown - dt);
@@ -428,6 +765,15 @@ window.G1553.Engine = class GameEngine {
     this.rings.forEach((ring, idx) => {
       ring.charge = ring.active ? Math.min(1, ring.charge + dt * 2.5) : Math.max(0, ring.charge - dt * 1.8);
       ring.angle += dt * (ring.active ? 0.6 + idx * 0.35 : 0.1) * (idx % 2 === 0 ? 1 : -1);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     });
 
     if (this.inResonance) {
@@ -437,13 +783,40 @@ window.G1553.Engine = class GameEngine {
         this.puzzleIndex += 1;
         this.puzzleStageProgress = 0;
         this.audio.playTone(740, 0.16, 'sine', 0.08);
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
       this.lockProgress = Math.min(1, (this.puzzleIndex + Math.min(1, this.puzzleStageProgress)) / puzzles.length);
       this.stability = Math.min(100, this.stability + lvl.stabilityRecoverRate * dt);
       this.score += Math.round(120 * dt);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else {
       const severity = Math.min(2, (vDiff + fDiff) * 3.5);
       this.stability = Math.max(0, this.stability - lvl.stabilityDrainRate * severity * dt);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Spawn ambient core particles
@@ -461,7 +834,25 @@ window.G1553.Engine = class GameEngine {
         maxLife: 0.8,
         color: this.inResonance ? window.G1553.CONFIG.COLORS.green : lvl.coreColor,
         size: 2
-      });
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    });
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Update particles
@@ -471,6 +862,15 @@ window.G1553.Engine = class GameEngine {
       p.y += p.vy * dt;
       p.life -= dt;
       if (p.life <= 0) this.particles.splice(i, 1);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Decaying Pathway Particle Trails (temporary route restrictions)
@@ -487,7 +887,25 @@ window.G1553.Engine = class GameEngine {
         life: 2.6,
         maxLife: 2.6,
         r: 6
-      });
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    });
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     for (let i = this.trailParticles.length - 1; i >= 0; i--) {
@@ -504,10 +922,37 @@ window.G1553.Engine = class GameEngine {
         this.audio.playTone(210, 0.1, 'sawtooth', 0.05);
         this.trailParticles.splice(i, 1);
         continue;
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
       if (tp.life <= 0 || Math.abs(tp.x - cx) < 20) {
         this.trailParticles.splice(i, 1);
-      }
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    }
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     this.emitHud();
@@ -521,14 +966,50 @@ window.G1553.Engine = class GameEngine {
         level: this.level,
         stability: Math.round(this.stability),
         score: this.score
-      });
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    });
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else if (this.stability <= 0) {
       this.running = false;
       this.audio.playBreach();
       this.callbacks.onGameOver({
         level: this.level,
         score: this.score
-      });
+      } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    });
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
   }
 
@@ -539,6 +1020,15 @@ window.G1553.Engine = class GameEngine {
       lockProgress: Math.round(this.lockProgress * 100),
       score: this.score,
       inResonance: this.inResonance
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     });
   }
 
@@ -557,6 +1047,15 @@ window.G1553.Engine = class GameEngine {
       bgGrad.addColorStop(1, theme.bgBottom);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // 1. Lab Background Grid
@@ -582,12 +1081,39 @@ window.G1553.Engine = class GameEngine {
         cx,
         cy - 146
       );
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     } else if (this.level.id === 2) {
       ctx.fillStyle = colors.textDim;
       ctx.font = '11px Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(
         'SECTOR 02: Tune Voltage + Freq • Watch Alternating Friction & Particle Trails',
+        cx,
+        cy - 146
+      );
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
         cx,
         cy - 146
       );
@@ -618,6 +1144,15 @@ window.G1553.Engine = class GameEngine {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     for (const tp of this.trailParticles) {
       const ratio = Math.max(0, tp.life / tp.maxLife);
@@ -626,6 +1161,15 @@ window.G1553.Engine = class GameEngine {
       ctx.beginPath();
       ctx.arc(tp.x, tp.y, tp.r * (0.5 + 0.5 * ratio), 0, Math.PI * 2);
       ctx.fill();
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     ctx.globalAlpha = 1;
 
@@ -633,6 +1177,15 @@ window.G1553.Engine = class GameEngine {
     this.drawPotentiometerSlider(ctx, this.dials.voltage, this.voltage, this.targetVoltage, this.level.toleranceVoltage, colors);
     if (this.level.dualChannel) {
       this.drawDial(ctx, this.dials.frequency, this.frequency, this.targetFreq, this.level.toleranceFreq, 'FREQ (W/S)', colors.amber);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     this.drawPulseButton(ctx, this.dials.pulseBtn, colors);
   }
@@ -645,10 +1198,28 @@ window.G1553.Engine = class GameEngine {
     for (let x = 0; x < w; x += step) {
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     for (let y = 0; y < h; y += step) {
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     ctx.stroke();
   }
@@ -673,6 +1244,15 @@ window.G1553.Engine = class GameEngine {
       const py = scopeY + 27 + Math.sin((i / 60) * Math.PI * freq + this.time * 4) * amp;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     ctx.stroke();
 
@@ -687,6 +1267,15 @@ window.G1553.Engine = class GameEngine {
       const py = scopeY + 27 + Math.sin((i / 60) * Math.PI * freq + this.time * 4) * amp;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
     ctx.stroke();
   }
@@ -710,6 +1299,15 @@ window.G1553.Engine = class GameEngine {
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     });
 
     // Lock progress arc
@@ -836,6 +1434,15 @@ window.G1553.Engine = class GameEngine {
       ctx.lineTo(rightX - 50, cy + 28);
       ctx.stroke();
       ctx.setLineDash([]);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Twin Motors (Left & Right) driven by Potentiometer Voltage Distribution
@@ -888,6 +1495,15 @@ window.G1553.Engine = class GameEngine {
       ctx.lineWidth = 1;
       ctx.fillRect(eqX, cy - 24, 14, 58);
       ctx.strokeRect(eqX, cy - 24, 14, 58);
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     });
   }
 
@@ -914,6 +1530,15 @@ window.G1553.Engine = class GameEngine {
     ctx.translate(p.x, p.y);
     if (p.hurtTimer > 0 && Math.floor(p.hurtTimer * 15) % 2 === 0) {
       ctx.globalAlpha = 0.45;
+    } else if (this.level.id === 3) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 03: Precision Dual-Tuning • Dock Core Block for +20% Tolerance Boost',
+        cx,
+        cy - 146
+      );
     }
 
     // Lab Suit Body
