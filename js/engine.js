@@ -35,6 +35,10 @@ window.G1553.Engine = class GameEngine {
 
     // Visuals
     this.particles = [];
+    this.trailParticles = [];
+    this.trailSpawnTimer = 0;
+    this.trailParticles = [];
+    this.trailSpawnTimer = 0;
     this.activeDrag = null;    // 'voltage' | 'frequency' | null
     this.lastPointerY = 0;
     this.keys = {};
@@ -135,6 +139,8 @@ window.G1553.Engine = class GameEngine {
     this.spikeTimer = 0;
     this.pulseCooldown = 0;
     this.particles = [];
+    this.trailParticles = [];
+    this.trailSpawnTimer = 0;
     this.puzzleIndex = 0;
     this.puzzleStageProgress = 0;
     this.running = true;
@@ -221,6 +227,7 @@ window.G1553.Engine = class GameEngine {
       this.coolantCooldown = 8.0;
       this.stability = Math.min(100, this.stability + 8);
       this.obstacleActive = false;
+      this.trailParticles = [];
       this.audio.playTone(660, 0.14, 'sine', 0.07);
       return;
     }
@@ -461,6 +468,43 @@ window.G1553.Engine = class GameEngine {
       if (p.life <= 0) this.particles.splice(i, 1);
     }
 
+    // Decaying Pathway Particle Trails (temporary route restrictions)
+    this.trailSpawnTimer += dt;
+    const spawnRate = lvl.id === 1 ? 2.4 : (lvl.id === 2 ? 1.5 : 1.0);
+    if (this.trailSpawnTimer >= spawnRate && this.trailParticles.length < 18) {
+      this.trailSpawnTimer = 0;
+      const fromLeft = Math.random() > 0.5;
+      const spawnX = fromLeft ? cx - motorOffset + 36 : cx + motorOffset - 36;
+      this.trailParticles.push({
+        x: spawnX,
+        y: floorY - 10,
+        vx: fromLeft ? 75 : -75,
+        life: 2.6,
+        maxLife: 2.6,
+        r: 6
+      });
+    }
+
+    for (let i = this.trailParticles.length - 1; i >= 0; i--) {
+      const tp = this.trailParticles[i];
+      tp.x += tp.vx * dt;
+      tp.life -= dt;
+      // Player collision with decaying trail particle
+      if (this.player.hurtTimer <= 0 &&
+          Math.abs(this.player.x - tp.x) < 14 &&
+          Math.abs(this.player.y - tp.y) < 18) {
+        this.player.hurtTimer = 0.6;
+        this.player.vy = -170;
+        this.stability = Math.max(0, this.stability - 5);
+        this.audio.playTone(210, 0.1, 'sawtooth', 0.05);
+        this.trailParticles.splice(i, 1);
+        continue;
+      }
+      if (tp.life <= 0 || Math.abs(tp.x - cx) < 20) {
+        this.trailParticles.splice(i, 1);
+      }
+    }
+
     this.emitHud();
 
     // Win / Loss checks
@@ -553,12 +597,20 @@ window.G1553.Engine = class GameEngine {
     this.drawMovableBlock(ctx, cx + 110, cy + 34, theme);
     this.drawPlayer(ctx, theme);
 
-    // 4. Particles
+    // 4. Particles & Decaying Pathway Trails
     for (const p of this.particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const tp of this.trailParticles) {
+      const ratio = Math.max(0, tp.life / tp.maxLife);
+      ctx.globalAlpha = ratio * 0.85;
+      ctx.fillStyle = theme.obstacle;
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, tp.r * (0.5 + 0.5 * ratio), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
