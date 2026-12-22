@@ -43,8 +43,13 @@ window.G1553.Engine = class GameEngine {
     this.dials = {
       voltage: { x: 0, y: 0, r: 48 },
       frequency: { x: 0, y: 0, r: 48 },
-      pulseBtn: { x: 0, y: 0, r: 30 }
+      pulseBtn: { x: 0, y: 0, r: 30 },
+      coolantNode: { x: 0, y: 0, r: 22 }
     };
+
+    this.coolantCooldown = 0;
+    this.obstacleActive = false;
+    this.obstacleTimer = 0;
 
     this.resize();
   }
@@ -75,6 +80,7 @@ window.G1553.Engine = class GameEngine {
       this.dials.frequency = { x: -999, y: -999, r: 0 };
       this.dials.pulseBtn = { x: w * 0.62, y: dialY, r: isCompact ? 26 : 32 };
     }
+    this.dials.coolantNode = { x: w * 0.5, y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
   }
 
   loadLevel(levelConfig, carryScore = 0) {
@@ -141,6 +147,14 @@ window.G1553.Engine = class GameEngine {
     const dP = Math.hypot(x - this.dials.pulseBtn.x, y - this.dials.pulseBtn.y);
     if (dP <= this.dials.pulseBtn.r + 8) {
       this.triggerPulse();
+      return;
+    }
+    const dC = Math.hypot(x - this.dials.coolantNode.x, y - this.dials.coolantNode.y);
+    if (dC <= this.dials.coolantNode.r + 10 && this.coolantCooldown <= 0) {
+      this.coolantCooldown = 8.0;
+      this.stability = Math.min(100, this.stability + 8);
+      this.obstacleActive = false;
+      this.audio.playTone(660, 0.14, 'sine', 0.07);
     }
   }
 
@@ -166,6 +180,18 @@ window.G1553.Engine = class GameEngine {
     this.time += dt;
     if (this.pulseCooldown > 0) {
       this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
+    }
+    if (this.coolantCooldown > 0) {
+      this.coolantCooldown = Math.max(0, this.coolantCooldown - dt);
+    }
+    if (this.level.id >= 2) {
+      this.obstacleTimer += dt;
+      if (this.obstacleTimer > 6.5) {
+        this.obstacleActive = !this.obstacleActive;
+        this.obstacleTimer = 0;
+      }
+    } else {
+      this.obstacleActive = false;
     }
 
     // Keyboard dial controls
@@ -289,6 +315,15 @@ window.G1553.Engine = class GameEngine {
 
     ctx.clearRect(0, 0, w, h);
 
+    const theme = this.level ? this.level.theme : null;
+    if (theme) {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, theme.bgTop);
+      bgGrad.addColorStop(1, theme.bgBottom);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     // 1. Lab Background Grid
     this.drawGrid(ctx, w, h, colors);
 
@@ -297,11 +332,17 @@ window.G1553.Engine = class GameEngine {
     const cx = w * 0.5;
     const cy = h * 0.42;
 
+    // 1b. Platforms, Pathways, Twin Motors & Scientific Equipment
+    this.drawLabEnvironment(ctx, cx, cy, w, h, theme);
+
     // 2. Oscilloscope / Resonance Band
     this.drawOscilloscope(ctx, cx, cy, w, colors);
 
     // 3. Containment Chamber & Isotope Core
     this.drawCore(ctx, cx, cy, colors);
+
+    // 3b. Interactive Coolant Node & Environmental Obstacles
+    this.drawCoolantNode(ctx, theme);
 
     // 4. Particles
     for (const p of this.particles) {
@@ -484,5 +525,88 @@ window.G1553.Engine = class GameEngine {
     ctx.fillStyle = colors.textDim;
     ctx.font = '10px Consolas, monospace';
     ctx.fillText('SPACE', btn.x, btn.y + btn.r + 18);
+  }
+
+  drawLabEnvironment(ctx, cx, cy, w, h, theme) {
+    const motorOffset = Math.min(w * 0.34, 290);
+    const leftX = cx - motorOffset;
+    const rightX = cx + motorOffset;
+
+    // Platforms & Energy Pathways
+    ctx.fillStyle = theme.platform;
+    ctx.fillRect(leftX - 42, cy + 34, motorOffset * 2 + 84, 14);
+    ctx.strokeStyle = theme.secondary;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(leftX + 36, cy);
+    ctx.lineTo(cx - 70, cy);
+    ctx.moveTo(rightX - 36, cy);
+    ctx.lineTo(cx + 70, cy);
+    ctx.stroke();
+
+    // Environmental Obstacles (Thermal/Radiation Arcs on pathways)
+    if (this.obstacleActive) {
+      ctx.strokeStyle = theme.obstacle;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(leftX + 50, cy - 16);
+      ctx.lineTo(leftX + 50, cy + 28);
+      ctx.moveTo(rightX - 50, cy - 16);
+      ctx.lineTo(rightX - 50, cy + 28);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Twin Motors (Left & Right)
+    [leftX, rightX].forEach((mx, idx) => {
+      ctx.save();
+      ctx.translate(mx, cy);
+      ctx.fillStyle = '#0b1426';
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-34, -34, 68, 68, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rotating Rotor
+      ctx.rotate(this.time * (idx === 0 ? 2.2 : -2.2));
+      ctx.strokeStyle = theme.secondary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(18, 0);
+      ctx.moveTo(0, -18);
+      ctx.lineTo(0, 18);
+      ctx.stroke();
+      ctx.restore();
+
+      // Scientific Equipment: Cryo-Tank / Spectrometer beside each motor
+      const eqX = idx === 0 ? mx - 58 : mx + 44;
+      ctx.fillStyle = 'rgba(14, 28, 48, 0.85)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(eqX, cy - 24, 14, 58);
+      ctx.strokeRect(eqX, cy - 24, 14, 58);
+    });
+  }
+
+  drawCoolantNode(ctx, theme) {
+    const node = this.dials.coolantNode;
+    const ready = this.coolantCooldown <= 0;
+    ctx.fillStyle = ready ? 'rgba(0, 240, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = ready ? theme.accent : '#7f92b0';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = ready ? theme.accent : '#7f92b0';
+    ctx.font = 'bold 9px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(ready ? 'VENT' : `${this.coolantCooldown.toFixed(0)}s`, node.x, node.y + 3);
   }
 };

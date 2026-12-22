@@ -21,6 +21,15 @@ window.G1553.LEVELS = [
     stabilityDrainRate: 12,      // per second when out of band
     stabilityRecoverRate: 6,     // per second when in band
     coreColor: '#00f0ff',
+    theme: {
+      name: 'Cryo-Calibration Bay',
+      bgTop: '#040b16',
+      bgBottom: '#071426',
+      accent: '#00f0ff',
+      secondary: '#00b4d8',
+      platform: '#0e223d',
+      obstacle: '#38bdf8'
+    }
   },
   {
     id: 2,
@@ -38,6 +47,15 @@ window.G1553.LEVELS = [
     stabilityDrainRate: 16,
     stabilityRecoverRate: 5,
     coreColor: '#ffb703',
+    theme: {
+      name: 'High-Voltage Testing Bay',
+      bgTop: '#100a04',
+      bgBottom: '#1c1206',
+      accent: '#ffb703',
+      secondary: '#fb8500',
+      platform: '#2a1c0a',
+      obstacle: '#f97316'
+    }
   },
   {
     id: 3,
@@ -55,5 +73,14 @@ window.G1553.LEVELS = [
     stabilityDrainRate: 22,
     stabilityRecoverRate: 4.5,
     coreColor: '#ff2a5f',
+    theme: {
+      name: 'Criticality Containment Vault',
+      bgTop: '#11040c',
+      bgBottom: '#1d0714',
+      accent: '#ff2a5f',
+      secondary: '#a855f7',
+      platform: '#260d1c',
+      obstacle: '#ef4444'
+    }
   }
 ];
