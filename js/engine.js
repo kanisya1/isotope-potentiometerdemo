@@ -822,8 +822,8 @@ window.G1553.Engine = class GameEngine {
       );
     }
 
-    // Spawn ambient core particles
-    if (Math.random() < (this.inResonance ? 0.35 : 0.65)) {
+    // Spawn ambient core particles (capped at 40 for smooth performance)
+    if (this.particles.length < 40 && Math.random() < (this.inResonance ? 0.25 : 0.45)) {
       const cx = this.width * 0.5;
       const cy = this.height * 0.42;
       const angle = Math.random() * Math.PI * 2;

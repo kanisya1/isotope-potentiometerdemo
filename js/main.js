@@ -237,6 +237,23 @@
 
   window.addEventListener('resize', () => engine.resize());
 
+  // Mobile / Tablet Touch Controls
+  function bindTouchKey(btnId, keyCode) {
+    const el = document.getElementById(btnId);
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      engine.keys[keyCode] = true;
+    });
+    const release = () => { engine.keys[keyCode] = false; };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', release);
+  }
+  bindTouchKey('touch-left', 'ArrowLeft');
+  bindTouchKey('touch-right', 'ArrowRight');
+  bindTouchKey('touch-jump', 'ArrowUp');
+
   // Main Animation Loop
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);

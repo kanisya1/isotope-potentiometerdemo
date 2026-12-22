@@ -515,3 +515,36 @@ body.no-glow .energy-reactor-bg {
     grid-template-columns: 1fr;
   }
 }
+
+/* Mobile & Tablet Touch Controls */
+.touch-controls {
+  display: none;
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  gap: 10px;
+  z-index: 15;
+}
+
+.touch-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.85);
+  border: 1px solid var(--border-glow);
+  color: var(--cyan);
+  font-size: 1.1rem;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-btn:active {
+  background: rgba(0, 240, 255, 0.25);
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+}
