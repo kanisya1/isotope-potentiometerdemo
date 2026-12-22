@@ -283,6 +283,11 @@ window.G1553.Engine = class GameEngine {
         this.obstacleActive = !this.obstacleActive;
         this.obstacleTimer = 0;
       }
+      // Level 2: Alternating friction conditions every 8 seconds
+      if (this.level.id === 2 && Math.floor(this.time / 8) !== Math.floor((this.time - dt) / 8)) {
+        this.frictionMode = this.frictionMode === 'high' ? 'zero' : 'high';
+        this.audio.playTone(this.frictionMode === 'zero' ? 580 : 340, 0.08, 'triangle', 0.04);
+      }
     } else {
       this.obstacleActive = false;
     }
@@ -574,6 +579,15 @@ window.G1553.Engine = class GameEngine {
       ctx.textAlign = 'center';
       ctx.fillText(
         'TUTORIAL: Drag Wiper (or Q/E) to Target Voltage -> Power Both Motors -> Lock 3 Rings',
+        cx,
+        cy - 146
+      );
+    } else if (this.level.id === 2) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'SECTOR 02: Tune Voltage + Freq • Watch Alternating Friction & Particle Trails',
         cx,
         cy - 146
       );
