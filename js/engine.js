@@ -1,0 +1,488 @@
+/**
+ * G1553: Isotope Potentiometer - 2D Canvas Engine
+ * Handles responsive HiDPI rendering, particle effects, oscilloscope, and potentiometer physics.
+ */
+window.G1553 = window.G1553 || {};
+
+window.G1553.Engine = class GameEngine {
+  constructor(canvas, audio, callbacks) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.audio = audio;
+    this.callbacks = callbacks; // { onHudUpdate, onLevelComplete, onGameOver }
+
+    this.width = 0;
+    this.height = 0;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.level = null;
+    this.running = false;
+    this.paused = false;
+
+    // Gameplay state
+    this.voltage = 0.5;        // 0..1 player dial
+    this.frequency = 0.5;      // 0..1 player dial
+    this.targetVoltage = 0.5;  // 0..1 moving target
+    this.targetFreq = 0.5;     // 0..1 moving target
+
+    this.stability = 100;
+    this.lockProgress = 0;     // 0..1
+    this.score = 0;
+    this.time = 0;
+    this.spikeTimer = 0;
+    this.pulseCooldown = 0;
+    this.inResonance = false;
+
+    // Visuals
+    this.particles = [];
+    this.activeDrag = null;    // 'voltage' | 'frequency' | null
+    this.lastPointerY = 0;
+    this.keys = {};
+
+    // Dial hitboxes (updated on resize/render)
+    this.dials = {
+      voltage: { x: 0, y: 0, r: 48 },
+      frequency: { x: 0, y: 0, r: 48 },
+      pulseBtn: { x: 0, y: 0, r: 30 }
+    };
+
+    this.resize();
+  }
+
+  resize() {
+    const rect = this.canvas.parentElement.getBoundingClientRect();
+    this.width = rect.width;
+    this.height = rect.height;
+    this.canvas.width = Math.floor(this.width * this.dpr);
+    this.canvas.height = Math.floor(this.height * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.updateLayout();
+  }
+
+  updateLayout() {
+    const w = this.width;
+    const h = this.height;
+    const isCompact = w < 700;
+    const dialY = h - (isCompact ? 82 : 95);
+    const dialR = isCompact ? 38 : 48;
+
+    if (this.level && this.level.dualChannel) {
+      this.dials.voltage = { x: w * 0.28, y: dialY, r: dialR };
+      this.dials.frequency = { x: w * 0.72, y: dialY, r: dialR };
+      this.dials.pulseBtn = { x: w * 0.5, y: dialY, r: isCompact ? 26 : 32 };
+    } else {
+      this.dials.voltage = { x: w * 0.38, y: dialY, r: dialR };
+      this.dials.frequency = { x: -999, y: -999, r: 0 };
+      this.dials.pulseBtn = { x: w * 0.62, y: dialY, r: isCompact ? 26 : 32 };
+    }
+  }
+
+  loadLevel(levelConfig, carryScore = 0) {
+    this.level = levelConfig;
+    this.voltage = 0.5;
+    this.frequency = 0.5;
+    this.targetVoltage = 0.5;
+    this.targetFreq = 0.5;
+    this.stability = window.G1553.CONFIG.PHYSICS.STABILITY_MAX;
+    this.lockProgress = 0;
+    this.score = carryScore;
+    this.time = 0;
+    this.spikeTimer = 0;
+    this.pulseCooldown = 0;
+    this.particles = [];
+    this.running = true;
+    this.paused = false;
+    this.updateLayout();
+    this.emitHud();
+  }
+
+  triggerPulse() {
+    if (!this.running || this.paused || this.pulseCooldown > 0) return;
+    const cfg = window.G1553.CONFIG.PHYSICS;
+    this.pulseCooldown = cfg.PULSE_COOLDOWN;
+    this.stability = Math.min(cfg.STABILITY_MAX, this.stability + cfg.PULSE_STABILITY_BOOST);
+    this.audio.playPulse();
+
+    // Spawn burst particles around core
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.42;
+    for (let i = 0; i < 24; i++) {
+      const angle = (Math.PI * 2 * i) / 24;
+      const speed = 80 + Math.random() * 120;
+      this.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.65,
+        maxLife: 0.65,
+        color: window.G1553.CONFIG.COLORS.cyan,
+        size: 3
+      });
+    }
+  }
+
+  handlePointerDown(x, y) {
+    if (!this.running || this.paused) return;
+    const dV = Math.hypot(x - this.dials.voltage.x, y - this.dials.voltage.y);
+    if (dV <= this.dials.voltage.r + 12) {
+      this.activeDrag = 'voltage';
+      this.lastPointerY = y;
+      return;
+    }
+    if (this.level && this.level.dualChannel) {
+      const dF = Math.hypot(x - this.dials.frequency.x, y - this.dials.frequency.y);
+      if (dF <= this.dials.frequency.r + 12) {
+        this.activeDrag = 'frequency';
+        this.lastPointerY = y;
+        return;
+      }
+    }
+    const dP = Math.hypot(x - this.dials.pulseBtn.x, y - this.dials.pulseBtn.y);
+    if (dP <= this.dials.pulseBtn.r + 8) {
+      this.triggerPulse();
+    }
+  }
+
+  handlePointerMove(x, y) {
+    if (!this.activeDrag || !this.running || this.paused) return;
+    const dy = this.lastPointerY - y;
+    this.lastPointerY = y;
+    const sens = window.G1553.CONFIG.PHYSICS.DIAL_SENSITIVITY;
+    if (this.activeDrag === 'voltage') {
+      this.voltage = Math.max(0, Math.min(1, this.voltage + dy * sens));
+    } else if (this.activeDrag === 'frequency') {
+      this.frequency = Math.max(0, Math.min(1, this.frequency + dy * sens));
+    }
+  }
+
+  handlePointerUp() {
+    this.activeDrag = null;
+  }
+
+  update(dt) {
+    if (!this.running || this.paused || !this.level) return;
+
+    this.time += dt;
+    if (this.pulseCooldown > 0) {
+      this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
+    }
+
+    // Keyboard dial controls
+    const keySpeed = window.G1553.CONFIG.PHYSICS.KEY_DIAL_SPEED * dt;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
+      this.voltage = Math.max(0, this.voltage - keySpeed);
+    }
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) {
+      this.voltage = Math.min(1, this.voltage + keySpeed);
+    }
+    if (this.level.dualChannel) {
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) {
+        this.frequency = Math.max(0, this.frequency - keySpeed);
+      }
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) {
+        this.frequency = Math.min(1, this.frequency + keySpeed);
+      }
+    }
+
+    // Target harmonic drift
+    const lvl = this.level;
+    this.targetVoltage = 0.5 + Math.sin(this.time * lvl.driftOscillation) * 0.28
+                             + Math.cos(this.time * lvl.driftSpeed * 2.1) * 0.08;
+    this.targetVoltage = Math.max(0.12, Math.min(0.88, this.targetVoltage));
+
+    if (lvl.dualChannel) {
+      this.targetFreq = 0.5 + Math.cos(this.time * lvl.driftOscillation * 0.85) * 0.26
+                            + Math.sin(this.time * lvl.driftSpeed * 1.7) * 0.08;
+      this.targetFreq = Math.max(0.12, Math.min(0.88, this.targetFreq));
+    }
+
+    // Thermal spikes
+    if (lvl.thermalSpikeInterval > 0) {
+      this.spikeTimer += dt;
+      if (this.spikeTimer >= lvl.thermalSpikeInterval) {
+        this.spikeTimer = 0;
+        const shift = (Math.random() > 0.5 ? 1 : -1) * 0.14;
+        this.voltage = Math.max(0, Math.min(1, this.voltage + shift));
+        this.audio.playTone(220, 0.14, 'sawtooth', 0.06);
+      }
+    }
+
+    // Check resonance
+    const vDiff = Math.abs(this.voltage - this.targetVoltage);
+    const fDiff = lvl.dualChannel ? Math.abs(this.frequency - this.targetFreq) : 0;
+    this.inResonance = vDiff <= lvl.toleranceVoltage && fDiff <= lvl.toleranceFreq;
+
+    if (this.inResonance) {
+      this.lockProgress = Math.min(1, this.lockProgress + dt / lvl.lockDuration);
+      this.stability = Math.min(100, this.stability + lvl.stabilityRecoverRate * dt);
+      this.score += Math.round(120 * dt);
+    } else {
+      const severity = Math.min(2, (vDiff + fDiff) * 3.5);
+      this.stability = Math.max(0, this.stability - lvl.stabilityDrainRate * severity * dt);
+    }
+
+    // Spawn ambient core particles
+    if (Math.random() < (this.inResonance ? 0.35 : 0.65)) {
+      const cx = this.width * 0.5;
+      const cy = this.height * 0.42;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 20 + Math.random() * 55;
+      this.particles.push({
+        x: cx + Math.cos(angle) * 24,
+        y: cy + Math.sin(angle) * 24,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.8,
+        maxLife: 0.8,
+        color: this.inResonance ? window.G1553.CONFIG.COLORS.green : lvl.coreColor,
+        size: 2
+      });
+    }
+
+    // Update particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+
+    this.emitHud();
+
+    // Win / Loss checks
+    if (this.lockProgress >= 1) {
+      this.running = false;
+      this.score += Math.round(this.stability * 5);
+      this.audio.playLockComplete();
+      this.callbacks.onLevelComplete({
+        level: this.level,
+        stability: Math.round(this.stability),
+        score: this.score
+      });
+    } else if (this.stability <= 0) {
+      this.running = false;
+      this.audio.playBreach();
+      this.callbacks.onGameOver({
+        level: this.level,
+        score: this.score
+      });
+    }
+  }
+
+  emitHud() {
+    this.callbacks.onHudUpdate({
+      levelId: this.level ? this.level.id : 1,
+      stability: Math.round(this.stability),
+      lockProgress: Math.round(this.lockProgress * 100),
+      score: this.score,
+      inResonance: this.inResonance
+    });
+  }
+
+  render() {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+    const colors = window.G1553.CONFIG.COLORS;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Lab Background Grid
+    this.drawGrid(ctx, w, h, colors);
+
+    if (!this.level) return;
+
+    const cx = w * 0.5;
+    const cy = h * 0.42;
+
+    // 2. Oscilloscope / Resonance Band
+    this.drawOscilloscope(ctx, cx, cy, w, colors);
+
+    // 3. Containment Chamber & Isotope Core
+    this.drawCore(ctx, cx, cy, colors);
+
+    // 4. Particles
+    for (const p of this.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 5. Potentiometer Dials & Pulse Button
+    this.drawDial(ctx, this.dials.voltage, this.voltage, this.targetVoltage, this.level.toleranceVoltage, 'VOLTAGE (A/D)', colors.cyan);
+    if (this.level.dualChannel) {
+      this.drawDial(ctx, this.dials.frequency, this.frequency, this.targetFreq, this.level.toleranceFreq, 'FREQ (W/S)', colors.amber);
+    }
+    this.drawPulseButton(ctx, this.dials.pulseBtn, colors);
+  }
+
+  drawGrid(ctx, w, h, colors) {
+    const step = 40;
+    ctx.strokeStyle = colors.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  drawOscilloscope(ctx, cx, cy, w, colors) {
+    const scopeW = Math.min(w * 0.82, 620);
+    const scopeX = cx - scopeW / 2;
+    const scopeY = cy - 115;
+
+    ctx.strokeStyle = this.inResonance ? 'rgba(57, 255, 20, 0.35)' : 'rgba(0, 240, 255, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(scopeX, scopeY, scopeW, 54);
+
+    // Target wave
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255, 183, 3, 0.45)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 60; i++) {
+      const px = scopeX + (i / 60) * scopeW;
+      const freq = 2 + this.targetFreq * 6;
+      const amp = 8 + this.targetVoltage * 14;
+      const py = scopeY + 27 + Math.sin((i / 60) * Math.PI * freq + this.time * 4) * amp;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Player wave
+    ctx.beginPath();
+    ctx.strokeStyle = this.inResonance ? colors.green : colors.cyan;
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 60; i++) {
+      const px = scopeX + (i / 60) * scopeW;
+      const freq = 2 + (this.level.dualChannel ? this.frequency : this.targetFreq) * 6;
+      const amp = 8 + this.voltage * 14;
+      const py = scopeY + 27 + Math.sin((i / 60) * Math.PI * freq + this.time * 4) * amp;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  drawCore(ctx, cx, cy, colors) {
+    const baseR = Math.min(this.width, this.height) * 0.11;
+    const pulse = Math.sin(this.time * 5) * 4;
+
+    // Outer containment ring
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(this.time * 0.4);
+    ctx.strokeStyle = this.inResonance ? colors.green : colors.teal;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR + 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Lock progress arc
+    ctx.strokeStyle = colors.green;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR + 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.lockProgress);
+    ctx.stroke();
+
+    // Isotope Core glow
+    const coreColor = this.inResonance ? colors.green : this.level.coreColor;
+    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseR + pulse);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.4, coreColor);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR + pulse + 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Isotope label
+    ctx.fillStyle = colors.textDim;
+    ctx.font = '12px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${this.level.isotope} // ${this.inResonance ? 'HARMONIC LOCKING' : 'DRIFTING'}`, cx, cy + baseR + 50);
+  }
+
+  drawDial(ctx, dial, value, target, tolerance, label, color) {
+    const startA = Math.PI * 0.75;
+    const endA = Math.PI * 2.25;
+    const span = endA - startA;
+
+    // Track
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(dial.x, dial.y, dial.r, startA, endA);
+    ctx.stroke();
+
+    // Target tolerance band
+    const tMin = Math.max(0, target - tolerance);
+    const tMax = Math.min(1, target + tolerance);
+    ctx.strokeStyle = 'rgba(57, 255, 20, 0.45)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(dial.x, dial.y, dial.r, startA + tMin * span, startA + tMax * span);
+    ctx.stroke();
+
+    // Value arc
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(dial.x, dial.y, dial.r, startA, startA + value * span);
+    ctx.stroke();
+
+    // Knob center
+    ctx.fillStyle = '#0b1324';
+    ctx.beginPath();
+    ctx.arc(dial.x, dial.y, dial.r - 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Value text & label
+    ctx.fillStyle = '#e6f1ff';
+    ctx.font = 'bold 13px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(value * 100), dial.x, dial.y + 5);
+
+    ctx.fillStyle = '#7f92b0';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(label, dial.x, dial.y + dial.r + 20);
+  }
+
+  drawPulseButton(ctx, btn, colors) {
+    const ready = this.pulseCooldown <= 0;
+    ctx.fillStyle = ready ? 'rgba(0, 240, 255, 0.16)' : 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = ready ? colors.cyan : colors.textDim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(btn.x, btn.y, btn.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = ready ? colors.cyan : colors.textDim;
+    ctx.font = 'bold 11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(ready ? 'PULSE' : `${this.pulseCooldown.toFixed(1)}s`, btn.x, btn.y + 4);
+
+    ctx.fillStyle = colors.textDim;
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText('SPACE', btn.x, btn.y + btn.r + 18);
+  }
+};

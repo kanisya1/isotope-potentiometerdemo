@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G1553: Isotope Potentiometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Laboratory Telemetry Bar -->
+    <header class="lab-header">
+      <div class="brand">
+        <span class="status-dot" id="core-status-dot"></span>
+        <h1>G1553 <span class="subtitle">// ISOTOPE POTENTIOMETER</span></h1>
+      </div>
+      <div class="telemetry-bar">
+        <div class="telemetry-item">
+          <span class="label">SECTOR</span>
+          <span class="value" id="hud-level">01 / 03</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">STABILITY</span>
+          <span class="value" id="hud-stability">100%</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">LOCK PROGRESS</span>
+          <span class="value" id="hud-lock">0%</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">SCORE</span>
+          <span class="value" id="hud-score">0000</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Responsive 2D Canvas Stage -->
+    <main class="canvas-stage" id="canvas-stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="screen-menu" class="overlay-screen active">
+        <div class="energy-reactor-bg" aria-hidden="true">
+          <div class="reactor-ring ring-1"></div>
+          <div class="reactor-ring ring-2"></div>
+          <div class="reactor-core"></div>
+        </div>
+        <div class="panel menu-panel hud-frame">
+          <div class="badge">FACILITY G1553 // CONTAINMENT LAB</div>
+          <h2>ISOTOPE POTENTIOMETER</h2>
+          <p class="lead">
+            Electromagnetic resonance calibration system. Stabilize volatile isotopes before containment collapse.
+          </p>
+          <nav class="main-menu-nav" aria-label="Main Menu">
+            <button id="btn-menu-play" class="menu-btn primary-glow">
+              <span class="btn-icon">▶</span>
+              <span class="btn-text">PLAY</span>
+              <span class="btn-sub">ENTER CONTAINMENT SECTORS</span>
+            </button>
+            <button id="btn-menu-instructions" class="menu-btn">
+              <span class="btn-icon">◈</span>
+              <span class="btn-text">INSTRUCTIONS</span>
+              <span class="btn-sub">CALIBRATION PROTOCOL</span>
+            </button>
+            <button id="btn-menu-settings" class="menu-btn">
+              <span class="btn-icon">⚙</span>
+              <span class="btn-text">SETTINGS</span>
+              <span class="btn-sub">AUDIO &amp; LAB PARAMETERS</span>
+            </button>
+            <button id="btn-menu-exit" class="menu-btn danger-glow">
+              <span class="btn-icon">⏻</span>
+              <span class="btn-text">EXIT</span>
+              <span class="btn-sub">TERMINATE SESSION</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Sector / Level Select Overlay -->
+      <section id="screen-levels" class="overlay-screen">
+        <div class="panel menu-panel hud-frame">
+          <div class="badge">SELECT CONTAINMENT SECTOR</div>
+          <h3>ACTIVE ISOTOPES</h3>
+          <div class="level-select" id="level-select-grid">
+            <button class="level-card" data-level="0">
+              <span class="lvl-num">LVL 01</span>
+              <span class="lvl-name">Calibration Chamber</span>
+              <span class="lvl-tag">Isotope-1553A • Voltage</span>
+            </button>
+            <button class="level-card" data-level="1">
+              <span class="lvl-num">LVL 02</span>
+              <span class="lvl-name">Dual-Core Harmonic</span>
+              <span class="lvl-tag">Isotope-1553B • Voltage + Freq</span>
+            </button>
+            <button class="level-card" data-level="2">
+              <span class="lvl-num">LVL 03</span>
+              <span class="lvl-name">Criticality Cascade</span>
+              <span class="lvl-tag">Isotope-1553X • High Drift</span>
+            </button>
+          </div>
+          <div class="modal-actions row-actions">
+            <button class="secondary-btn back-to-menu-btn">← BACK TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section id="screen-instructions" class="overlay-screen">
+        <div class="panel menu-panel hud-frame">
+          <div class="badge">OPERATIONAL MANUAL</div>
+          <h3>CALIBRATION PROTOCOL</h3>
+          <div class="instructions-grid">
+            <div class="instr-card">
+              <h4>1. HARMONIC RESONANCE</h4>
+              <p>Keep the potentiometer needle inside the <strong>green tolerance band</strong> on each dial to charge the Harmonic Lock.</p>
+            </div>
+            <div class="instr-card">
+              <h4>2. DUAL-CHANNEL TUNING</h4>
+              <p>Sectors 02 &amp; 03 require balancing both <strong>Voltage</strong> and <strong>Frequency</strong> while counteracting thermal spikes.</p>
+            </div>
+            <div class="instr-card">
+              <h4>3. STABILIZE PULSE</h4>
+              <p>Activate <strong>PULSE (Spacebar)</strong> when stability drops to inject emergency containment energy.</p>
+            </div>
+            <div class="instr-card">
+              <h4>4. CONTROLS</h4>
+              <p><strong>Mouse / Touch:</strong> Drag dials up/down.<br /><strong>Keys:</strong> A/D (Voltage), W/S (Freq), P (Pause), M (Mute).</p>
+            </div>
+          </div>
+          <div class="modal-actions row-actions">
+            <button class="secondary-btn back-to-menu-btn">← BACK TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="screen-settings" class="overlay-screen">
+        <div class="panel modal-panel hud-frame">
+          <div class="badge">SYSTEM CONFIGURATION</div>
+          <h3>LAB SETTINGS</h3>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Master Audio</span>
+              <input type="checkbox" id="setting-audio" checked />
+            </label>
+            <label class="setting-row">
+              <span>Dial Sensitivity</span>
+              <select id="setting-sensitivity">
+                <option value="0.003">Precision (Low)</option>
+                <option value="0.0045" selected>Standard (Default)</option>
+                <option value="0.0065">Rapid (High)</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Reactor Glow FX</span>
+              <input type="checkbox" id="setting-glow" checked />
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button class="primary-btn back-to-menu-btn">SAVE &amp; RETURN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exit / Session Terminated Overlay -->
+      <section id="screen-exit" class="overlay-screen">
+        <div class="panel modal-panel hud-frame">
+          <div class="badge danger">SESSION TERMINATED</div>
+          <h3>FACILITY G1553 OFFLINE</h3>
+          <p class="lead">Containment telemetry safely archived. You may close this browser tab or re-initialize the lab.</p>
+          <div class="modal-actions">
+            <button id="btn-reinit" class="primary-btn">RE-INITIALIZE LAB</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay-screen">
+        <div class="panel modal-panel">
+          <h3>SIMULATION PAUSED</h3>
+          <p>Containment field suspended.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn">RESUME</button>
+            <button id="btn-restart-pause" class="secondary-btn">RESTART LEVEL</button>
+            <button id="btn-menu-pause" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="screen-complete" class="overlay-screen">
+        <div class="panel modal-panel">
+          <div class="badge success">HARMONIC LOCK ACHIEVED</div>
+          <h3 id="complete-title">SECTOR STABILIZED</h3>
+          <p id="complete-stats">Stability: 95% • Score: 1250</p>
+          <div class="modal-actions">
+            <button id="btn-next-level" class="primary-btn">NEXT SECTOR</button>
+            <button id="btn-menu-complete" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="screen-gameover" class="overlay-screen">
+        <div class="panel modal-panel">
+          <div class="badge danger">CONTAINMENT BREACH</div>
+          <h3>ISOTOPE OVERLOAD</h3>
+          <p id="gameover-stats">Core stability collapsed. Recalibrate and retry.</p>
+          <div class="modal-actions">
+            <button id="btn-retry" class="primary-btn">RETRY SECTOR</button>
+            <button id="btn-menu-gameover" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modular Game Architecture -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

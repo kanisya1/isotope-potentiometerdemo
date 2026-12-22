@@ -1,0 +1,212 @@
+/**
+ * G1553: Isotope Potentiometer - Main Controller & State Machine
+ */
+(function () {
+  const { LEVELS } = window.G1553;
+  const audio = new window.G1553.Audio();
+
+  const canvas = document.getElementById('game-canvas');
+  const screens = {
+    menu: document.getElementById('screen-menu'),
+    levels: document.getElementById('screen-levels'),
+    instructions: document.getElementById('screen-instructions'),
+    settings: document.getElementById('screen-settings'),
+    exit: document.getElementById('screen-exit'),
+    pause: document.getElementById('screen-pause'),
+    complete: document.getElementById('screen-complete'),
+    gameover: document.getElementById('screen-gameover'),
+  };
+
+  const hud = {
+    level: document.getElementById('hud-level'),
+    stability: document.getElementById('hud-stability'),
+    lock: document.getElementById('hud-lock'),
+    score: document.getElementById('hud-score'),
+    dot: document.getElementById('core-status-dot'),
+  };
+
+  let currentLevelIdx = 0;
+  let lastTime = performance.now();
+
+  function showScreen(name) {
+    Object.values(screens).forEach((el) => el.classList.remove('active'));
+    if (name && screens[name]) {
+      screens[name].classList.add('active');
+    }
+  }
+
+  const engine = new window.G1553.Engine(canvas, audio, {
+    onHudUpdate(data) {
+      hud.level.textContent = `0${data.levelId} / 0${LEVELS.length}`;
+      hud.stability.textContent = `${data.stability}%`;
+      hud.lock.textContent = `${data.lockProgress}%`;
+      hud.score.textContent = String(data.score).padStart(4, '0');
+      hud.dot.style.background = data.inResonance ? '#39ff14' : '#00f0ff';
+    },
+    onLevelComplete(result) {
+      const hasNext = currentLevelIdx + 1 < LEVELS.length;
+      document.getElementById('complete-title').textContent = hasNext
+        ? `${result.level.code} STABILIZED`
+        : 'ALL SECTORS STABILIZED';
+      document.getElementById('complete-stats').textContent =
+        `Stability: ${result.stability}% • Score: ${result.score}`;
+      document.getElementById('btn-next-level').style.display = hasNext ? 'block' : 'none';
+      showScreen('complete');
+    },
+    onGameOver(result) {
+      document.getElementById('gameover-stats').textContent =
+        `${result.level.isotope} overloaded. Final Score: ${result.score}`;
+      showScreen('gameover');
+    }
+  });
+
+  function startLevel(idx, carryScore = 0) {
+    audio.init();
+    currentLevelIdx = idx;
+    showScreen(null);
+    engine.loadLevel(LEVELS[idx], carryScore);
+  }
+
+  function togglePause() {
+    if (!engine.running) return;
+    engine.paused = !engine.paused;
+    showScreen(engine.paused ? 'pause' : null);
+  }
+
+  // Main Menu Navigation
+  document.getElementById('btn-menu-play').addEventListener('click', () => {
+    audio.init();
+    audio.playTone(520, 0.08, 'sine', 0.06);
+    showScreen('levels');
+  });
+
+  document.getElementById('btn-menu-instructions').addEventListener('click', () => {
+    audio.init();
+    audio.playTone(480, 0.08, 'sine', 0.06);
+    showScreen('instructions');
+  });
+
+  document.getElementById('btn-menu-settings').addEventListener('click', () => {
+    audio.init();
+    audio.playTone(480, 0.08, 'sine', 0.06);
+    showScreen('settings');
+  });
+
+  document.getElementById('btn-menu-exit').addEventListener('click', () => {
+    audio.init();
+    audio.playTone(260, 0.14, 'triangle', 0.06);
+    showScreen('exit');
+  });
+
+  document.getElementById('btn-reinit').addEventListener('click', () => {
+    audio.playTone(560, 0.1, 'sine', 0.06);
+    showScreen('menu');
+  });
+
+  document.querySelectorAll('.back-to-menu-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playTone(420, 0.07, 'sine', 0.05);
+      showScreen('menu');
+    });
+  });
+
+  // Settings Controls
+  const settingAudio = document.getElementById('setting-audio');
+  const settingSensitivity = document.getElementById('setting-sensitivity');
+  const settingGlow = document.getElementById('setting-glow');
+  const muteBtn = document.getElementById('btn-mute');
+
+  settingAudio.addEventListener('change', () => {
+    audio.muted = !settingAudio.checked;
+    muteBtn.textContent = audio.muted ? '🔇' : '🔊';
+  });
+
+  settingSensitivity.addEventListener('change', () => {
+    window.G1553.CONFIG.PHYSICS.DIAL_SENSITIVITY = parseFloat(settingSensitivity.value);
+  });
+
+  settingGlow.addEventListener('change', () => {
+    document.body.classList.toggle('no-glow', !settingGlow.checked);
+  });
+
+  // Level select buttons
+  document.querySelectorAll('.level-card').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.level, 10);
+      startLevel(idx, 0);
+    });
+  });
+
+  // Modal & Header buttons
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+  document.getElementById('btn-resume').addEventListener('click', togglePause);
+  document.getElementById('btn-restart-pause').addEventListener('click', () => startLevel(currentLevelIdx, 0));
+  document.getElementById('btn-retry').addEventListener('click', () => startLevel(currentLevelIdx, 0));
+  document.getElementById('btn-next-level').addEventListener('click', () => {
+    startLevel(currentLevelIdx + 1, engine.score);
+  });
+
+  ['btn-menu-pause', 'btn-menu-complete', 'btn-menu-gameover'].forEach((id) => {
+    document.getElementById(id).addEventListener('click', () => {
+      engine.running = false;
+      showScreen('menu');
+    });
+  });
+
+  muteBtn.addEventListener('click', () => {
+    const muted = audio.toggleMute();
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    settingAudio.checked = !muted;
+  });
+
+  // Pointer Events (Mouse & Touch unified)
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const pos = getCanvasPos(e);
+    engine.handlePointerDown(pos.x, pos.y);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pos = getCanvasPos(e);
+    engine.handlePointerMove(pos.x, pos.y);
+  });
+
+  canvas.addEventListener('pointerup', () => engine.handlePointerUp());
+  canvas.addEventListener('pointercancel', () => engine.handlePointerUp());
+
+  // Keyboard Controls
+  window.addEventListener('keydown', (e) => {
+    engine.keys[e.code] = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      engine.triggerPulse();
+    } else if (e.code === 'KeyP') {
+      togglePause();
+    } else if (e.code === 'KeyM') {
+      const muted = audio.toggleMute();
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    engine.keys[e.code] = false;
+  });
+
+  window.addEventListener('resize', () => engine.resize());
+
+  // Main Animation Loop
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    engine.update(dt);
+    engine.render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
