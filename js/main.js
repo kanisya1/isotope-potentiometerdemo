@@ -21,6 +21,7 @@
     level: document.getElementById('hud-level'),
     stability: document.getElementById('hud-stability'),
     lock: document.getElementById('hud-lock'),
+    time: document.getElementById('hud-time'),
     score: document.getElementById('hud-score'),
     dot: document.getElementById('core-status-dot'),
   };
@@ -40,6 +41,10 @@
       hud.level.textContent = `0${data.levelId} / 0${LEVELS.length}`;
       hud.stability.textContent = `${data.stability}%`;
       hud.lock.textContent = `${data.lockProgress}%`;
+      const mins = String(Math.floor(data.timeRemaining / 60)).padStart(2, '0');
+      const secs = String(data.timeRemaining % 60).padStart(2, '0');
+      hud.time.textContent = `${mins}:${secs}`;
+      hud.time.style.color = data.timeRemaining <= 15 ? '#ff2a5f' : '#00f0ff';
       hud.score.textContent = String(data.score).padStart(4, '0');
       hud.dot.style.background = data.inResonance ? '#39ff14' : '#00f0ff';
     },
@@ -55,7 +60,7 @@
     },
     onGameOver(result) {
       document.getElementById('gameover-stats').textContent =
-        `${result.level.isotope} overloaded. Final Score: ${result.score}`;
+        `${result.reason || 'CORE OVERLOAD'} — ${result.level.isotope}. Final Score: ${result.score}`;
       showScreen('gameover');
     }
   });

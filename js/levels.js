@@ -12,6 +12,7 @@ window.G1553.LEVELS = [
     isotope: 'Isotope-1553A',
     description: 'Guided tutorial: Align the potentiometer wiper to power both twin motors and activate all 3 containment rings.',
     dualChannel: false,
+    timeLimit: 60,
     lockDuration: 10.0,          // seconds of resonance needed to lock
     toleranceVoltage: 0.16,
     toleranceFreq: 1.0,          // ignored when dualChannel is false
@@ -42,6 +43,7 @@ window.G1553.LEVELS = [
     isotope: 'Isotope-1553B',
     description: 'High-Voltage Testing Bay: Alternating friction, dual-channel tuning, and moving particle trails.',
     dualChannel: true,
+    timeLimit: 75,
     lockDuration: 16.0,
     toleranceVoltage: 0.11,
     toleranceFreq: 0.12,
@@ -73,6 +75,7 @@ window.G1553.LEVELS = [
     isotope: 'Isotope-1553X',
     description: 'High-energy containment. Rapid harmonic drift and frequent radiation pulses.',
     dualChannel: true,
+    timeLimit: 90,
     lockDuration: 20.0,
     toleranceVoltage: 0.10,
     toleranceFreq: 0.11,

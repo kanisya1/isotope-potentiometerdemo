@@ -29,6 +29,7 @@ window.G1553.Engine = class GameEngine {
     this.lockProgress = 0;     // 0..1
     this.score = 0;
     this.time = 0;
+    this.timeRemaining = 60;
     this.spikeTimer = 0;
     this.pulseCooldown = 0;
     this.inResonance = false;
@@ -181,6 +182,7 @@ window.G1553.Engine = class GameEngine {
     this.lockProgress = 0;
     this.score = carryScore;
     this.time = 0;
+    this.timeRemaining = levelConfig.timeLimit || 60;
     this.spikeTimer = 0;
     this.pulseCooldown = 0;
     this.particles = [];
@@ -415,6 +417,7 @@ window.G1553.Engine = class GameEngine {
     if (!this.running || this.paused || !this.level) return;
 
     this.time += dt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     if (this.pulseCooldown > 0) {
       this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
     } else if (this.level.id === 3) {
@@ -1019,6 +1022,7 @@ window.G1553.Engine = class GameEngine {
       stability: Math.round(this.stability),
       lockProgress: Math.round(this.lockProgress * 100),
       score: this.score,
+      timeRemaining: Math.ceil(this.timeRemaining),
       inResonance: this.inResonance
     } else if (this.level.id === 3) {
       ctx.fillStyle = colors.textDim;
