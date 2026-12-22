@@ -63,6 +63,14 @@ window.G1553.Engine = class GameEngine {
       rightAngle: 0
     };
 
+    // 3 Concentric Cyclotron Containment Rings
+    this.rings = [
+      { active: false, charge: 0, angle: 0 }, // Inner: Motor-L
+      { active: false, charge: 0, angle: 0 }, // Middle: Motor-R
+      { active: false, charge: 0, angle: 0 }  // Outer: Full Resonance
+    ];
+    this.ringSurgeCooldown = 0;
+
     // Playable Character (Lab Operator)
     this.player = {
       x: 0,
@@ -195,6 +203,18 @@ window.G1553.Engine = class GameEngine {
       this.stability = Math.min(100, this.stability + 8);
       this.obstacleActive = false;
       this.audio.playTone(660, 0.14, 'sine', 0.07);
+      return;
+    }
+
+    // Click/tap central cyclotron rings for Harmonic Surge when all 3 rings are active
+    const cx = this.width * 0.5;
+    const cy = this.height * 0.42;
+    const dCore = Math.hypot(x - cx, y - cy);
+    if (dCore <= 85 && this.ringSurgeCooldown <= 0 && this.rings.every((r) => r.active)) {
+      this.ringSurgeCooldown = 6.0;
+      this.puzzleStageProgress = Math.min(1, this.puzzleStageProgress + 0.25);
+      this.score += 100;
+      this.audio.playPulse();
     }
   }
 
@@ -340,6 +360,16 @@ window.G1553.Engine = class GameEngine {
     const fDiff = lvl.dualChannel ? Math.abs(this.frequency - this.targetFreq) : 0;
     const bothMotorsActive = this.motors.leftActive && this.motors.rightActive;
     this.inResonance = bothMotorsActive && vDiff <= lvl.toleranceVoltage && fDiff <= lvl.toleranceFreq;
+
+    // Update 3 Concentric Cyclotron Containment Rings
+    if (this.ringSurgeCooldown > 0) this.ringSurgeCooldown = Math.max(0, this.ringSurgeCooldown - dt);
+    this.rings[0].active = this.motors.leftActive;
+    this.rings[1].active = this.motors.rightActive;
+    this.rings[2].active = this.inResonance;
+    this.rings.forEach((ring, idx) => {
+      ring.charge = ring.active ? Math.min(1, ring.charge + dt * 2.5) : Math.max(0, ring.charge - dt * 1.8);
+      ring.angle += dt * (ring.active ? 0.6 + idx * 0.35 : 0.1) * (idx % 2 === 0 ? 1 : -1);
+    });
 
     if (this.inResonance) {
       const stageDuration = lvl.lockDuration / puzzles.length;
@@ -540,17 +570,22 @@ window.G1553.Engine = class GameEngine {
     const baseR = Math.min(this.width, this.height) * 0.11;
     const pulse = Math.sin(this.time * 5) * 4;
 
-    // Outer containment ring
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(this.time * 0.4);
-    ctx.strokeStyle = this.inResonance ? colors.green : colors.teal;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([12, 8]);
-    ctx.beginPath();
-    ctx.arc(0, 0, baseR + 28, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    // 3 Concentric Interactive Containment Rings
+    this.rings.forEach((ring, idx) => {
+      const r = baseR + 18 + idx * 14;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ring.angle);
+      ctx.strokeStyle = ring.active
+        ? (idx === 2 ? colors.green : this.level.theme.accent)
+        : 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = ring.active ? 2.5 : 1.5;
+      ctx.setLineDash([14 - idx * 2, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
 
     // Lock progress arc
     ctx.strokeStyle = colors.green;
