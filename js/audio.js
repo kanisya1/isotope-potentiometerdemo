@@ -8,6 +8,9 @@ window.G1553.Audio = class AudioSystem {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.masterVolume = 1.0;
+    this.musicStarted = false;
+    this.musicGain = null;
   }
 
   init() {
@@ -20,10 +23,46 @@ window.G1553.Audio = class AudioSystem {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+    if (this.ctx && !this.musicStarted) {
+      this.startMusic();
+    }
+  }
+
+  startMusic() {
+    if (!this.ctx || this.musicStarted) return;
+    this.musicStarted = true;
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.setValueAtTime(this.muted ? 0 : 0.025 * this.masterVolume, this.ctx.currentTime);
+    this.musicGain.connect(this.ctx.destination);
+
+    // Subtle futuristic laboratory ambient drone
+    [55, 110.5].forEach((freq) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      osc.connect(this.musicGain);
+      osc.start();
+    });
+  }
+
+  setVolume(vol) {
+    this.masterVolume = Math.max(0, Math.min(1, vol));
+    if (this.musicGain && this.ctx) {
+      this.musicGain.gain.setValueAtTime(
+        this.muted ? 0 : 0.025 * this.masterVolume,
+        this.ctx.currentTime
+      );
+    }
   }
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.musicGain && this.ctx) {
+      this.musicGain.gain.setValueAtTime(
+        this.muted ? 0 : 0.025 * this.masterVolume,
+        this.ctx.currentTime
+      );
+    }
     return this.muted;
   }
 
@@ -36,7 +75,7 @@ window.G1553.Audio = class AudioSystem {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
 
-    gain.gain.setValueAtTime(volume, now);
+    gain.gain.setValueAtTime(volume * this.masterVolume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
