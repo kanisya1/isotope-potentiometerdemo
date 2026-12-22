@@ -10,20 +10,20 @@ window.G1553.LEVELS = [
     code: 'SECTOR 01',
     name: 'Calibration Chamber',
     isotope: 'Isotope-1553A',
-    description: 'Single-channel voltage balancing. Keep the core inside the cyan resonance band.',
+    description: 'Guided tutorial: Align the potentiometer wiper to power both twin motors and activate all 3 containment rings.',
     dualChannel: false,
-    lockDuration: 12.0,          // seconds of resonance needed to lock
-    toleranceVoltage: 0.14,
+    lockDuration: 10.0,          // seconds of resonance needed to lock
+    toleranceVoltage: 0.16,
     toleranceFreq: 1.0,          // ignored when dualChannel is false
-    driftSpeed: 0.08,
-    driftOscillation: 0.25,
+    driftSpeed: 0.04,
+    driftOscillation: 0.15,
     thermalSpikeInterval: 0,     // no thermal spikes in tutorial
-    stabilityDrainRate: 12,      // per second when out of band
-    stabilityRecoverRate: 6,     // per second when in band
+    stabilityDrainRate: 6,       // gentle drain in tutorial
+    stabilityRecoverRate: 8,     // fast recovery when aligned
     coreColor: '#00f0ff',
     puzzles: [
-      { label: '50/50 BALANCED SPLIT', targetV: 0.50, targetF: 0.50 },
-      { label: 'CRYO-LEFT BOOST (65/35)', targetV: 0.35, targetF: 0.50 }
+      { label: 'STEP 1: 50/50 MOTOR SPLIT', targetV: 0.50, targetF: 0.50 },
+      { label: 'STEP 2: ACTIVATE ALL 3 RINGS', targetV: 0.35, targetF: 0.50 }
     ],
     theme: {
       name: 'Cryo-Calibration Bay',

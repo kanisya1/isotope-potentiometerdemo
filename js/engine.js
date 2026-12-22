@@ -524,6 +524,16 @@ window.G1553.Engine = class GameEngine {
     // 2. Oscilloscope / Resonance Band & Active Puzzle Prompt
     const puzzles = this.level.puzzles || [{ label: 'CALIBRATION', targetV: 0.5 }];
     const activePuzzle = puzzles[this.puzzleIndex] || puzzles[0];
+    if (this.level.id === 1) {
+      ctx.fillStyle = colors.textDim;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'TUTORIAL: Drag Wiper (or Q/E) to Target Voltage -> Power Both Motors -> Lock 3 Rings',
+        cx,
+        cy - 146
+      );
+    }
     ctx.fillStyle = this.inResonance ? colors.green : colors.amber;
     ctx.font = 'bold 12px Consolas, monospace';
     ctx.textAlign = 'center';
