@@ -39,10 +39,10 @@ window.G1553.Engine = class GameEngine {
     this.lastPointerY = 0;
     this.keys = {};
 
-    // Dial hitboxes (updated on resize/render)
+    // Dial & Potentiometer hitboxes (updated on resize/render)
     this.dials = {
-      voltage: { x: 0, y: 0, r: 48 },
-      frequency: { x: 0, y: 0, r: 48 },
+      voltage: { x: 0, y: 0, w: 220, h: 28 },
+      frequency: { x: 0, y: 0, r: 44 },
       pulseBtn: { x: 0, y: 0, r: 30 },
       coolantNode: { x: 0, y: 0, r: 22 }
     };
@@ -85,13 +85,13 @@ window.G1553.Engine = class GameEngine {
     const dialR = isCompact ? 38 : 48;
 
     if (this.level && this.level.dualChannel) {
-      this.dials.voltage = { x: w * 0.28, y: dialY, r: dialR };
+      this.dials.voltage = { x: w * 0.28, y: dialY, w: isCompact ? 150 : 210, h: 28 };
       this.dials.frequency = { x: w * 0.72, y: dialY, r: dialR };
       this.dials.pulseBtn = { x: w * 0.5, y: dialY, r: isCompact ? 26 : 32 };
     } else {
-      this.dials.voltage = { x: w * 0.38, y: dialY, r: dialR };
+      this.dials.voltage = { x: w * 0.36, y: dialY, w: isCompact ? 170 : 240, h: 28 };
       this.dials.frequency = { x: -999, y: -999, r: 0 };
-      this.dials.pulseBtn = { x: w * 0.62, y: dialY, r: isCompact ? 26 : 32 };
+      this.dials.pulseBtn = { x: w * 0.68, y: dialY, r: isCompact ? 26 : 32 };
     }
     this.dials.coolantNode = { x: w * 0.5, y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
   }
@@ -152,10 +152,14 @@ window.G1553.Engine = class GameEngine {
 
   handlePointerDown(x, y) {
     if (!this.running || this.paused) return;
-    const dV = Math.hypot(x - this.dials.voltage.x, y - this.dials.voltage.y);
-    if (dV <= this.dials.voltage.r + 12) {
+    const vSlider = this.dials.voltage;
+    if (
+      x >= vSlider.x - vSlider.w / 2 - 14 &&
+      x <= vSlider.x + vSlider.w / 2 + 14 &&
+      Math.abs(y - vSlider.y) <= 28
+    ) {
       this.activeDrag = 'voltage';
-      this.lastPointerY = y;
+      this.voltage = Math.max(0, Math.min(1, (x - (vSlider.x - vSlider.w / 2)) / vSlider.w));
       return;
     }
     if (this.level && this.level.dualChannel) {
@@ -182,12 +186,13 @@ window.G1553.Engine = class GameEngine {
 
   handlePointerMove(x, y) {
     if (!this.activeDrag || !this.running || this.paused) return;
-    const dy = this.lastPointerY - y;
-    this.lastPointerY = y;
-    const sens = window.G1553.CONFIG.PHYSICS.DIAL_SENSITIVITY;
     if (this.activeDrag === 'voltage') {
-      this.voltage = Math.max(0, Math.min(1, this.voltage + dy * sens));
+      const vSlider = this.dials.voltage;
+      this.voltage = Math.max(0, Math.min(1, (x - (vSlider.x - vSlider.w / 2)) / vSlider.w));
     } else if (this.activeDrag === 'frequency') {
+      const dy = this.lastPointerY - y;
+      this.lastPointerY = y;
+      const sens = window.G1553.CONFIG.PHYSICS.DIAL_SENSITIVITY;
       this.frequency = Math.max(0, Math.min(1, this.frequency + dy * sens));
     }
   }
@@ -429,8 +434,8 @@ window.G1553.Engine = class GameEngine {
     }
     ctx.globalAlpha = 1;
 
-    // 5. Potentiometer Dials & Pulse Button
-    this.drawDial(ctx, this.dials.voltage, this.voltage, this.targetVoltage, this.level.toleranceVoltage, 'VOLTAGE (A/D)', colors.cyan);
+    // 5. Half-Life Potentiometer Slider, Frequency Dial & Pulse Button
+    this.drawPotentiometerSlider(ctx, this.dials.voltage, this.voltage, this.targetVoltage, this.level.toleranceVoltage, colors);
     if (this.level.dualChannel) {
       this.drawDial(ctx, this.dials.frequency, this.frequency, this.targetFreq, this.level.toleranceFreq, 'FREQ (W/S)', colors.amber);
     }
@@ -712,5 +717,52 @@ window.G1553.Engine = class GameEngine {
     ctx.fillStyle = theme.accent;
     ctx.fillRect(p.facing > 0 ? 1 : -6, -p.h / 2 + 3, 5, 3);
     ctx.restore();
+  }
+
+  drawPotentiometerSlider(ctx, slider, value, target, tolerance, colors) {
+    const left = slider.x - slider.w / 2;
+    const right = slider.x + slider.w / 2;
+    const y = slider.y;
+    const aligned = Math.abs(value - target) <= tolerance;
+
+    // Resistive track background
+    ctx.fillStyle = 'rgba(11, 19, 36, 0.9)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(left, y - 8, slider.w, 16, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Target half-life tolerance band
+    const tMin = Math.max(0, target - tolerance);
+    const tMax = Math.min(1, target + tolerance);
+    ctx.fillStyle = 'rgba(57, 255, 20, 0.35)';
+    ctx.fillRect(left + tMin * slider.w, y - 7, (tMax - tMin) * slider.w, 14);
+
+    // Movable Sliding Wiper
+    const wiperX = left + value * slider.w;
+    ctx.fillStyle = aligned ? colors.green : colors.cyan;
+    ctx.beginPath();
+    ctx.roundRect(wiperX - 7, y - 15, 14, 30, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Real-time Voltage & Alignment Feedback
+    const volts = (value * 12).toFixed(2);
+    const targetVolts = (target * 12).toFixed(2);
+    ctx.fillStyle = aligned ? colors.green : colors.text;
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `HALF-LIFE POTENTIOMETER: ${volts}V / ${targetVolts}V  [${aligned ? 'ALIGNED' : 'ADJUST'}]`,
+      slider.x,
+      y - 24
+    );
+    ctx.fillStyle = colors.textDim;
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText('DRAG WIPER OR PRESS Q / E', slider.x, y + 30);
   }
 };
