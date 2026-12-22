@@ -23,12 +23,47 @@
     lock: document.getElementById('hud-lock'),
     time: document.getElementById('hud-time'),
     score: document.getElementById('hud-score'),
+    coins: document.getElementById('hud-coins'),
     dot: document.getElementById('core-status-dot'),
   };
 
   let currentLevelIdx = 0;
   let lastTime = performance.now();
   const STORAGE_KEY = 'g1553_completed_levels';
+  const REWARDS_KEY = 'g1553_rewards_v1';
+
+  const ACHIEVEMENTS = [
+    { id: 'first_lock', title: 'First Calibration', coins: 50 },
+    { id: 'dual_master', title: 'Harmonic Engineer', coins: 100 },
+    { id: 'vault_hero', title: 'Criticality Hero', coins: 200 },
+    { id: 'high_stability', title: 'Steady Hands (90%+)', coins: 60 }
+  ];
+
+  function loadRewards() {
+    try {
+      return JSON.parse(localStorage.getItem(REWARDS_KEY) || '{"coins":0,"unlocked":[]}');
+    } catch {
+      return { coins: 0, unlocked: [] };
+    }
+  }
+
+  function saveRewards(data) {
+    localStorage.setItem(REWARDS_KEY, JSON.stringify(data));
+    if (hud.coins) hud.coins.textContent = String(data.coins);
+  }
+
+  function grantAchievement(id) {
+    const data = loadRewards();
+    if (data.unlocked.includes(id)) return 0; // Prevent duplicate collection
+    const ach = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!ach) return 0;
+    data.unlocked.push(id);
+    data.coins += ach.coins;
+    saveRewards(data);
+    return ach.coins;
+  }
+
+  saveRewards(loadRewards());
 
   function getCompletedLevels() {
     try {
@@ -80,12 +115,18 @@
     },
     onLevelComplete(result) {
       markLevelCompleted(result.level.id);
+      let earnedCoins = 0;
+      if (result.level.id === 1) earnedCoins += grantAchievement('first_lock');
+      if (result.level.id === 2) earnedCoins += grantAchievement('dual_master');
+      if (result.level.id === 3) earnedCoins += grantAchievement('vault_hero');
+      if (result.stability >= 90) earnedCoins += grantAchievement('high_stability');
+
       const hasNext = currentLevelIdx + 1 < LEVELS.length;
       document.getElementById('complete-title').textContent = hasNext
         ? `${result.level.code} STABILIZED`
         : 'ALL SECTORS STABILIZED';
       document.getElementById('complete-stats').textContent =
-        `Stability: ${result.stability}% • Score: ${result.score}`;
+        `Stability: ${result.stability}% • Score: ${result.score}${earnedCoins > 0 ? ` • +${earnedCoins} Coins` : ''}`;
       document.getElementById('btn-next-level').style.display = hasNext ? 'block' : 'none';
       showScreen('complete');
     },
