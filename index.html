@@ -98,8 +98,19 @@
       <!-- Sector / Level Select Overlay -->
       <section id="screen-levels" class="overlay-screen">
         <div class="panel menu-panel hud-frame">
-          <div class="badge">SELECT CONTAINMENT SECTOR</div>
+          <div class="badge">SELECT MODE &amp; CONTAINMENT SECTOR</div>
           <h3>ACTIVE ISOTOPES</h3>
+          <div class="controls-hint" style="border-top:none; padding-top:0; margin-bottom:14px;">
+            <label>MODE:
+              <select id="game-mode-select" style="background:#0b1324;color:#00f0ff;border:1px solid rgba(0,240,255,0.3);padding:4px 8px;border-radius:4px;font-family:Consolas,monospace;">
+                <option value="standard">Standard Campaign</option>
+                <option value="time_challenge">Time Challenge (45s • +75 Coins)</option>
+                <option value="survival">Survival Mode (Endless • +10 Coins/15s)</option>
+                <option value="puzzle_master">Puzzle Master (Tight Tolerance • +120 Coins)</option>
+              </select>
+            </label>
+            <span id="mode-progress-badge" style="color:#ffb703;font-family:Consolas,monospace;"></span>
+          </div>
           <div class="level-select" id="level-select-grid">
             <button class="level-card" data-level="0">
               <span class="lvl-num">LVL 01</span>

@@ -121,6 +121,20 @@
       if (result.level.id === 3) earnedCoins += grantAchievement('vault_hero');
       if (result.stability >= 90) earnedCoins += grantAchievement('high_stability');
 
+      // Mode-specific progress & non-duplicate rewards
+      const mp = loadModeProgress();
+      const mode = engine.mode || 'standard';
+      if (mode === 'time_challenge' && !mp.time_challenge.includes(result.level.id)) {
+        mp.time_challenge.push(result.level.id);
+        localStorage.setItem(MODES_KEY, JSON.stringify(mp));
+        const r = loadRewards(); r.coins += 75; saveRewards(r); earnedCoins += 75;
+      } else if (mode === 'puzzle_master' && !mp.puzzle_master.includes(result.level.id)) {
+        mp.puzzle_master.push(result.level.id);
+        localStorage.setItem(MODES_KEY, JSON.stringify(mp));
+        const r = loadRewards(); r.coins += 120; saveRewards(r); earnedCoins += 120;
+      }
+      refreshModeBadge();
+
       const hasNext = currentLevelIdx + 1 < LEVELS.length;
       document.getElementById('complete-title').textContent = hasNext
         ? `${result.level.code} STABILIZED`
@@ -131,17 +145,60 @@
       showScreen('complete');
     },
     onGameOver(result) {
-      document.getElementById('gameover-stats').textContent =
-        `${result.reason || 'CORE OVERLOAD'} — ${result.level.isotope}. Final Score: ${result.score}`;
+      if (engine.mode === 'survival') {
+        const survived = Math.floor(engine.time);
+        const mp = loadModeProgress();
+        if (survived > mp.survival_best) {
+          mp.survival_best = survived;
+          localStorage.setItem(MODES_KEY, JSON.stringify(mp));
+        }
+        const bonus = Math.floor(survived / 15) * 10;
+        if (bonus > 0) {
+          const r = loadRewards(); r.coins += bonus; saveRewards(r);
+        }
+        refreshModeBadge();
+        document.getElementById('gameover-stats').textContent =
+          `SURVIVED ${survived}s • +${bonus} Coins • Score: ${result.score}`;
+      } else {
+        document.getElementById('gameover-stats').textContent =
+          `${result.reason || 'CORE OVERLOAD'} — ${result.level.isotope}. Final Score: ${result.score}`;
+      }
       showScreen('gameover');
     }
   });
+
+  const modeSelect = document.getElementById('game-mode-select');
+  const modeBadge = document.getElementById('mode-progress-badge');
+  const MODES_KEY = 'g1553_modes_v1';
+
+  function loadModeProgress() {
+    try {
+      return JSON.parse(localStorage.getItem(MODES_KEY) || '{"time_challenge":[],"puzzle_master":[],"survival_best":0}');
+    } catch {
+      return { time_challenge: [], puzzle_master: [], survival_best: 0 };
+    }
+  }
+
+  function refreshModeBadge() {
+    if (!modeSelect || !modeBadge) return;
+    const m = modeSelect.value;
+    const mp = loadModeProgress();
+    if (m === 'time_challenge') modeBadge.textContent = `Cleared: ${mp.time_challenge.length}/3`;
+    else if (m === 'puzzle_master') modeBadge.textContent = `Cleared: ${mp.puzzle_master.length}/3`;
+    else if (m === 'survival') modeBadge.textContent = `Best: ${mp.survival_best}s`;
+    else modeBadge.textContent = '';
+  }
+  if (modeSelect) {
+    modeSelect.addEventListener('change', refreshModeBadge);
+    refreshModeBadge();
+  }
 
   function startLevel(idx, carryScore = 0) {
     audio.init();
     currentLevelIdx = idx;
     showScreen(null);
-    engine.loadLevel(LEVELS[idx], carryScore);
+    const selectedMode = modeSelect ? modeSelect.value : 'standard';
+    engine.loadLevel(LEVELS[idx], carryScore, selectedMode);
   }
 
   function togglePause() {

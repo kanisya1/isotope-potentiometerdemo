@@ -172,8 +172,9 @@ window.G1553.Engine = class GameEngine {
     this.dials.frictionBtn = { x: w * 0.5 - (isCompact ? 52 : 66), y: h * 0.42 + (isCompact ? 92 : 112), r: 18 };
   }
 
-  loadLevel(levelConfig, carryScore = 0) {
+  loadLevel(levelConfig, carryScore = 0, mode = 'standard') {
     this.level = levelConfig;
+    this.mode = mode;
     this.voltage = 0.5;
     this.frequency = 0.5;
     this.targetVoltage = 0.5;
@@ -182,7 +183,7 @@ window.G1553.Engine = class GameEngine {
     this.lockProgress = 0;
     this.score = carryScore;
     this.time = 0;
-    this.timeRemaining = levelConfig.timeLimit || 60;
+    this.timeRemaining = mode === 'time_challenge' ? 45 : (mode === 'survival' ? 9999 : (levelConfig.timeLimit || 60));
     this.spikeTimer = 0;
     this.pulseCooldown = 0;
     this.particles = [];
@@ -750,8 +751,9 @@ window.G1553.Engine = class GameEngine {
     this.motors.leftAngle += dt * (this.motors.leftActive ? 1.5 + this.motors.leftPower * 5.0 : 0.3);
     this.motors.rightAngle -= dt * (this.motors.rightActive ? 1.5 + this.motors.rightPower * 5.0 : 0.3);
 
-    // Check resonance & motor activation (docked block grants +20% tolerance boost)
-    const dockBoost = this.block.docked ? 1.2 : 1.0;
+    // Check resonance & motor activation (docked block grants +20% tolerance boost; puzzle_master tightens by 25%)
+    const modeMult = this.mode === 'puzzle_master' ? 0.75 : 1.0;
+    const dockBoost = (this.block.docked ? 1.2 : 1.0) * modeMult;
     const vDiff = Math.abs(this.voltage - this.targetVoltage);
     const fDiff = lvl.dualChannel ? Math.abs(this.frequency - this.targetFreq) : 0;
     const bothMotorsActive = this.motors.leftActive && this.motors.rightActive;
