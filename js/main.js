@@ -28,6 +28,36 @@
 
   let currentLevelIdx = 0;
   let lastTime = performance.now();
+  const STORAGE_KEY = 'g1553_completed_levels';
+
+  function getCompletedLevels() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function markLevelCompleted(levelId) {
+    const completed = getCompletedLevels();
+    if (!completed.includes(levelId)) {
+      completed.push(levelId);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
+    }
+    refreshLevelCards();
+  }
+
+  function refreshLevelCards() {
+    const completed = getCompletedLevels();
+    document.querySelectorAll('.level-card').forEach((card) => {
+      const idx = parseInt(card.dataset.level, 10);
+      const lvlNum = card.querySelector('.lvl-num');
+      if (lvlNum) {
+        lvlNum.textContent = completed.includes(idx + 1) ? `LVL 0${idx + 1} ✓` : `LVL 0${idx + 1}`;
+      }
+    });
+  }
+  refreshLevelCards();
 
   function showScreen(name) {
     Object.values(screens).forEach((el) => el.classList.remove('active'));
@@ -49,6 +79,7 @@
       hud.dot.style.background = data.inResonance ? '#39ff14' : '#00f0ff';
     },
     onLevelComplete(result) {
+      markLevelCompleted(result.level.id);
       const hasNext = currentLevelIdx + 1 < LEVELS.length;
       document.getElementById('complete-title').textContent = hasNext
         ? `${result.level.code} STABILIZED`
