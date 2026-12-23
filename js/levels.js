@@ -19,7 +19,7 @@ window.G1553.LEVELS = [
     driftSpeed: 0.04,
     driftOscillation: 0.15,
     thermalSpikeInterval: 0,     // no thermal spikes in tutorial
-    stabilityDrainRate: 6,       // gentle drain in tutorial
+    stabilityDrainRate: 3.6,     // gentle drain in tutorial (~40% reduced)
     stabilityRecoverRate: 8,     // fast recovery when aligned
     coreColor: '#00f0ff',
     puzzles: [
@@ -49,8 +49,8 @@ window.G1553.LEVELS = [
     toleranceFreq: 0.12,
     driftSpeed: 0.12,
     driftOscillation: 0.45,
-    thermalSpikeInterval: 7.0,
-    stabilityDrainRate: 16,
+    thermalSpikeInterval: 9.5,
+    stabilityDrainRate: 9.6,
     stabilityRecoverRate: 5,
     coreColor: '#ffb703',
     puzzles: [
@@ -81,8 +81,8 @@ window.G1553.LEVELS = [
     toleranceFreq: 0.11,
     driftSpeed: 0.18,
     driftOscillation: 0.65,
-    thermalSpikeInterval: 4.8,
-    stabilityDrainRate: 18,
+    thermalSpikeInterval: 7.0,
+    stabilityDrainRate: 10.8,
     stabilityRecoverRate: 6.0,
     coreColor: '#ff2a5f',
     puzzles: [

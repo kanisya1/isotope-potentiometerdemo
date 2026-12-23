@@ -482,8 +482,8 @@ window.G1553.Engine = class GameEngine {
       const rightObsX = cx + motorOffset - 50;
       const hitVert = this.player.y + this.player.h / 2 > cy - 16;
       if (hitVert && (Math.abs(this.player.x - leftObsX) < 16 || Math.abs(this.player.x - rightObsX) < 16)) {
-        this.player.hurtTimer = 0.8;
-        this.stability = Math.max(0, this.stability - 8);
+        this.player.hurtTimer = 1.1;
+        this.stability = Math.max(0, this.stability - 5);
         this.player.vy = -180;
         this.audio.playTone(180, 0.12, 'sawtooth', 0.07);
       }
@@ -515,7 +515,7 @@ window.G1553.Engine = class GameEngine {
       this.spikeTimer += dt;
       if (this.spikeTimer >= lvl.thermalSpikeInterval) {
         this.spikeTimer = 0;
-        const shift = (Math.random() > 0.5 ? 1 : -1) * 0.14;
+        const shift = (Math.random() > 0.5 ? 1 : -1) * 0.11;
         this.voltage = Math.max(0, Math.min(1, this.voltage + shift));
         this.audio.playTone(220, 0.14, 'sawtooth', 0.06);
         for (let i = 0; i < 12; i++) {
@@ -581,7 +581,7 @@ window.G1553.Engine = class GameEngine {
         this.scoreAccum -= pts;
       }
     } else {
-      const severity = Math.min(2, (vDiff + fDiff) * 3.5);
+      const severity = Math.min(1.5, (vDiff + fDiff) * 3.2);
       this.stability = Math.max(0, this.stability - lvl.stabilityDrainRate * severity * dt);
     }
 
@@ -637,9 +637,9 @@ window.G1553.Engine = class GameEngine {
       if (this.player.hurtTimer <= 0 &&
           Math.abs(this.player.x - tp.x) < 14 &&
           Math.abs(this.player.y - tp.y) < 18) {
-        this.player.hurtTimer = 0.6;
+        this.player.hurtTimer = 0.9;
         this.player.vy = -170;
-        this.stability = Math.max(0, this.stability - 5);
+        this.stability = Math.max(0, this.stability - 3);
         this.audio.playTone(210, 0.1, 'sawtooth', 0.05);
         this.trailParticles.splice(i, 1);
         continue;
