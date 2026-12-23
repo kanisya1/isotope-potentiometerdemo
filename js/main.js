@@ -40,16 +40,28 @@
     { id: 'high_stability', title: 'Steady Hands (90%+)', coins: 60 }
   ];
 
+  function safeSetItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage quota or restricted-context errors
+    }
+  }
+
   function loadRewards() {
     try {
-      return JSON.parse(localStorage.getItem(REWARDS_KEY) || '{"coins":0,"unlocked":[]}');
+      const parsed = JSON.parse(localStorage.getItem(REWARDS_KEY) || '{"coins":0,"unlocked":[]}');
+      return {
+        coins: Number.isFinite(parsed.coins) && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0,
+        unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : []
+      };
     } catch {
       return { coins: 0, unlocked: [] };
     }
   }
 
   function saveRewards(data) {
-    localStorage.setItem(REWARDS_KEY, JSON.stringify(data));
+    safeSetItem(REWARDS_KEY, JSON.stringify(data));
     if (hud.coins) hud.coins.textContent = String(data.coins);
   }
 
@@ -68,7 +80,8 @@
 
   function getCompletedLevels() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -78,7 +91,7 @@
     const completed = getCompletedLevels();
     if (!completed.includes(levelId)) {
       completed.push(levelId);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
+      safeSetItem(STORAGE_KEY, JSON.stringify(completed));
     }
     refreshLevelCards();
   }
@@ -105,7 +118,8 @@
   const COLLECTIBLES_KEY = 'g1553_collectibles_v1';
   function getCollectedItems() {
     try {
-      return JSON.parse(localStorage.getItem(COLLECTIBLES_KEY) || '[]');
+      const parsed = JSON.parse(localStorage.getItem(COLLECTIBLES_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -117,7 +131,7 @@
       const list = getCollectedItems();
       if (!list.includes(item.id)) {
         list.push(item.id);
-        localStorage.setItem(COLLECTIBLES_KEY, JSON.stringify(list));
+        safeSetItem(COLLECTIBLES_KEY, JSON.stringify(list));
         const r = loadRewards();
         r.coins += item.coins;
         saveRewards(r);
@@ -127,10 +141,12 @@
       hud.level.textContent = `0${data.levelId} / 0${LEVELS.length}`;
       hud.stability.textContent = `${data.stability}%`;
       hud.lock.textContent = `${data.lockProgress}%`;
-      const mins = String(Math.floor(data.timeRemaining / 60)).padStart(2, '0');
-      const secs = String(data.timeRemaining % 60).padStart(2, '0');
+      const isSurvival = engine.mode === 'survival';
+      const displayTime = isSurvival ? Math.floor(engine.time) : data.timeRemaining;
+      const mins = String(Math.floor(displayTime / 60)).padStart(2, '0');
+      const secs = String(displayTime % 60).padStart(2, '0');
       hud.time.textContent = `${mins}:${secs}`;
-      hud.time.style.color = data.timeRemaining <= 15 ? '#ff2a5f' : '#00f0ff';
+      hud.time.style.color = !isSurvival && data.timeRemaining <= 15 ? '#ff2a5f' : '#00f0ff';
       hud.score.textContent = String(data.score).padStart(4, '0');
       hud.dot.style.background = data.inResonance ? '#39ff14' : '#00f0ff';
     },
@@ -147,11 +163,11 @@
       const mode = engine.mode || 'standard';
       if (mode === 'time_challenge' && !mp.time_challenge.includes(result.level.id)) {
         mp.time_challenge.push(result.level.id);
-        localStorage.setItem(MODES_KEY, JSON.stringify(mp));
+        safeSetItem(MODES_KEY, JSON.stringify(mp));
         const r = loadRewards(); r.coins += 75; saveRewards(r); earnedCoins += 75;
       } else if (mode === 'puzzle_master' && !mp.puzzle_master.includes(result.level.id)) {
         mp.puzzle_master.push(result.level.id);
-        localStorage.setItem(MODES_KEY, JSON.stringify(mp));
+        safeSetItem(MODES_KEY, JSON.stringify(mp));
         const r = loadRewards(); r.coins += 120; saveRewards(r); earnedCoins += 120;
       }
       refreshModeBadge();
@@ -171,7 +187,7 @@
         const mp = loadModeProgress();
         if (survived > mp.survival_best) {
           mp.survival_best = survived;
-          localStorage.setItem(MODES_KEY, JSON.stringify(mp));
+          safeSetItem(MODES_KEY, JSON.stringify(mp));
         }
         const bonus = Math.floor(survived / 15) * 10;
         if (bonus > 0) {
@@ -194,7 +210,12 @@
 
   function loadModeProgress() {
     try {
-      return JSON.parse(localStorage.getItem(MODES_KEY) || '{"time_challenge":[],"puzzle_master":[],"survival_best":0}');
+      const parsed = JSON.parse(localStorage.getItem(MODES_KEY) || '{"time_challenge":[],"puzzle_master":[],"survival_best":0}');
+      return {
+        time_challenge: Array.isArray(parsed.time_challenge) ? parsed.time_challenge : [],
+        puzzle_master: Array.isArray(parsed.puzzle_master) ? parsed.puzzle_master : [],
+        survival_best: Number.isFinite(parsed.survival_best) && parsed.survival_best >= 0 ? Math.floor(parsed.survival_best) : 0
+      };
     } catch {
       return { time_challenge: [], puzzle_master: [], survival_best: 0 };
     }
@@ -215,8 +236,11 @@
   }
 
   function startLevel(idx, carryScore = 0) {
+    if (!LEVELS[idx]) return;
     audio.init();
     currentLevelIdx = idx;
+    engine.keys = {};
+    engine.activeDrag = null;
     showScreen(null);
     const selectedMode = modeSelect ? modeSelect.value : 'standard';
     engine.loadLevel(LEVELS[idx], carryScore, selectedMode);
@@ -225,6 +249,7 @@
   function togglePause() {
     if (!engine.running) return;
     engine.paused = !engine.paused;
+    if (engine.paused) engine.activeDrag = null;
     showScreen(engine.paused ? 'pause' : null);
   }
 
@@ -232,6 +257,8 @@
   document.getElementById('btn-menu-play').addEventListener('click', () => {
     audio.init();
     audio.playTone(520, 0.08, 'sine', 0.06);
+    refreshLevelCards();
+    refreshModeBadge();
     showScreen('levels');
   });
 
@@ -260,7 +287,14 @@
 
   function loadShop() {
     try {
-      return JSON.parse(localStorage.getItem(SHOP_KEY) || '{"owned":["suit_slate"],"suit":"suit_slate","acc":"none"}');
+      const parsed = JSON.parse(localStorage.getItem(SHOP_KEY) || '{"owned":["suit_slate"],"suit":"suit_slate","acc":"none"}');
+      const owned = Array.isArray(parsed.owned) ? parsed.owned : ['suit_slate'];
+      if (!owned.includes('suit_slate')) owned.push('suit_slate');
+      return {
+        owned,
+        suit: typeof parsed.suit === 'string' ? parsed.suit : 'suit_slate',
+        acc: typeof parsed.acc === 'string' ? parsed.acc : 'none'
+      };
     } catch {
       return { owned: ['suit_slate'], suit: 'suit_slate', acc: 'none' };
     }
@@ -283,29 +317,37 @@
     const coinsLbl = document.getElementById('shop-coins-label');
     if (coinsLbl) coinsLbl.textContent = `${rewards.coins} COINS`;
 
-    // Draw live character preview
+    // Draw live character preview using the redesigned operator sprite
     const pCanvas = document.getElementById('shop-preview-canvas');
     if (pCanvas) {
       const pCtx = pCanvas.getContext('2d');
       pCtx.clearRect(0, 0, 110, 110);
+      // Soft spotlight pedestal
+      const bgGrad = pCtx.createRadialGradient(55, 62, 6, 55, 62, 48);
+      bgGrad.addColorStop(0, 'rgba(0, 240, 255, 0.16)');
+      bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      pCtx.fillStyle = bgGrad;
+      pCtx.fillRect(0, 0, 110, 110);
+
+      pCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      pCtx.beginPath();
+      pCtx.ellipse(55, 86, 22, 5, 0, 0, Math.PI * 2);
+      pCtx.fill();
+
       pCtx.save();
-      pCtx.translate(55, 60);
-      pCtx.scale(1.8, 1.8);
+      pCtx.translate(55, 61);
+      pCtx.scale(2.05, 2.05);
       const custom = window.G1553.CUSTOMIZATION;
-      pCtx.fillStyle = custom.suitColor;
-      pCtx.strokeStyle = '#00f0ff';
-      pCtx.lineWidth = 1.5;
-      pCtx.beginPath();
-      pCtx.roundRect(-9, -8, 18, 22, 4);
-      pCtx.fill();
-      pCtx.stroke();
-      pCtx.fillStyle = '#0f172a';
-      pCtx.beginPath();
-      pCtx.arc(0, -9, 7, 0, Math.PI * 2);
-      pCtx.fill();
-      pCtx.stroke();
-      pCtx.fillStyle = '#00f0ff';
-      pCtx.fillRect(1, -11, 5, 3);
+      engine.drawOperatorSprite(pCtx, {
+        suitColor: custom.suitColor,
+        accessory: custom.accessory,
+        accent: '#00f0ff',
+        facing: 1,
+        vx: 0,
+        vy: 0,
+        grounded: true,
+        time: 0.4
+      });
       pCtx.restore();
     }
 
@@ -324,7 +366,7 @@
         if (owned) {
           if (item.type === 'suit') s.suit = item.id;
           else s.acc = s.acc === item.id ? 'none' : item.id;
-          localStorage.setItem(SHOP_KEY, JSON.stringify(s));
+          safeSetItem(SHOP_KEY, JSON.stringify(s));
           applyCustomization();
           renderShop();
         } else if (rewards.coins >= item.price) {
@@ -333,7 +375,7 @@
           s.owned.push(item.id);
           if (item.type === 'suit') s.suit = item.id;
           else s.acc = item.id;
-          localStorage.setItem(SHOP_KEY, JSON.stringify(s));
+          safeSetItem(SHOP_KEY, JSON.stringify(s));
           applyCustomization();
           audio.playTone(680, 0.12, 'sine', 0.07);
           renderShop();
@@ -355,6 +397,9 @@
   document.getElementById('btn-menu-exit').addEventListener('click', () => {
     audio.init();
     audio.playTone(260, 0.14, 'triangle', 0.06);
+    engine.running = false;
+    engine.paused = false;
+    engine.activeDrag = null;
     showScreen('exit');
   });
 
@@ -377,7 +422,10 @@
   const muteBtn = document.getElementById('btn-mute');
 
   settingAudio.addEventListener('change', () => {
-    audio.muted = !settingAudio.checked;
+    const shouldMute = !settingAudio.checked;
+    if (audio.muted !== shouldMute) {
+      audio.toggleMute();
+    }
     muteBtn.textContent = audio.muted ? '🔇' : '🔊';
   });
 
@@ -403,12 +451,17 @@
   document.getElementById('btn-restart-pause').addEventListener('click', () => startLevel(currentLevelIdx, 0));
   document.getElementById('btn-retry').addEventListener('click', () => startLevel(currentLevelIdx, 0));
   document.getElementById('btn-next-level').addEventListener('click', () => {
-    startLevel(currentLevelIdx + 1, engine.score);
+    if (currentLevelIdx + 1 < LEVELS.length) {
+      startLevel(currentLevelIdx + 1, engine.score);
+    }
   });
 
   ['btn-menu-pause', 'btn-menu-complete', 'btn-menu-gameover'].forEach((id) => {
     document.getElementById(id).addEventListener('click', () => {
       engine.running = false;
+      engine.paused = false;
+      engine.activeDrag = null;
+      engine.keys = {};
       showScreen('menu');
     });
   });
@@ -442,7 +495,7 @@
   // Keyboard Controls
   window.addEventListener('keydown', (e) => {
     engine.keys[e.code] = true;
-    if (e.code === 'Space') {
+    if (e.code === 'Space' && engine.running && !engine.paused) {
       e.preventDefault();
       engine.triggerPulse();
     } else if (e.code === 'KeyF') {
@@ -452,6 +505,7 @@
     } else if (e.code === 'KeyM') {
       const muted = audio.toggleMute();
       muteBtn.textContent = muted ? '🔇' : '🔊';
+      settingAudio.checked = !muted;
     }
   });
 
@@ -459,7 +513,24 @@
     engine.keys[e.code] = false;
   });
 
-  window.addEventListener('resize', () => engine.resize());
+  window.addEventListener('resize', () => {
+    engine.resize();
+    engine.render();
+  });
+
+  window.addEventListener('blur', () => {
+    engine.keys = {};
+    engine.activeDrag = null;
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      engine.keys = {};
+      engine.activeDrag = null;
+    } else {
+      lastTime = performance.now();
+    }
+  });
 
   // Mobile / Tablet Touch Controls
   function bindTouchKey(btnId, keyCode) {
@@ -478,12 +549,19 @@
   bindTouchKey('touch-right', 'ArrowRight');
   bindTouchKey('touch-jump', 'ArrowUp');
 
-  // Main Animation Loop
+  // Main Animation Loop (renders only when needed to reduce idle CPU/battery usage)
+  let needsStaticRender = true;
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
-    engine.update(dt);
-    engine.render();
+    if (engine.running && !engine.paused) {
+      engine.update(dt);
+      engine.render();
+      needsStaticRender = true;
+    } else if (needsStaticRender) {
+      engine.render();
+      needsStaticRender = false;
+    }
     requestAnimationFrame(loop);
   }
 

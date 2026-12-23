@@ -21,7 +21,7 @@ window.G1553.Audio = class AudioSystem {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     if (this.ctx && !this.musicStarted) {
       this.startMusic();
@@ -80,6 +80,10 @@ window.G1553.Audio = class AudioSystem {
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
 
     osc.start(now);
     osc.stop(now + duration);

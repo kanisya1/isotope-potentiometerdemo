@@ -222,6 +222,28 @@ body.no-glow .energy-reactor-bg {
   display: none;
 }
 
+body.no-glow .panel,
+body.no-glow .menu-btn:hover,
+body.no-glow .level-card:hover,
+body.no-glow .primary-btn:hover,
+body.no-glow .status-dot {
+  box-shadow: none;
+}
+
+.hud-frame {
+  position: relative;
+}
+
+.row-actions {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.jump-btn {
+  border-color: rgba(57, 255, 20, 0.45);
+  color: var(--green);
+}
+
 .panel {
   background: var(--bg-panel);
   border: 1px solid var(--border-glow);
@@ -546,5 +568,9 @@ body.no-glow .energy-reactor-bg {
 @media (max-width: 900px), (pointer: coarse) {
   .touch-controls {
     display: flex;
+  }
+  .touch-btn {
+    width: 52px;
+    height: 52px;
   }
 }

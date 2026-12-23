@@ -82,8 +82,8 @@ window.G1553.LEVELS = [
     driftSpeed: 0.18,
     driftOscillation: 0.65,
     thermalSpikeInterval: 4.8,
-    stabilityDrainRate: 22,
-    stabilityRecoverRate: 4.5,
+    stabilityDrainRate: 18,
+    stabilityRecoverRate: 6.0,
     coreColor: '#ff2a5f',
     puzzles: [
       { label: 'CONTAINMENT SURGE LEFT', targetV: 0.30, targetF: 0.65 },
